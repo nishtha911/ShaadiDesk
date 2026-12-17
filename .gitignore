@@ -1,0 +1,5 @@
+.aws-sam/
+.venv/
+__pycache__/
+.env
+links.txt
