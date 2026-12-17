@@ -1,0 +1,6 @@
+body { font-family: system-ui, sans-serif; max-width: 40rem; margin: auto; padding: 1rem; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; }
+button { padding: .6rem 1rem; margin: .3rem .3rem 0 0; }
+.card { border: 1px solid #ddd; border-radius: 8px; padding: .8rem; margin: .5rem 0; }
+.clash { color: #a00; font-weight: 600; }
+.warn { color: #8a5a00; }
