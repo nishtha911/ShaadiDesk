@@ -8,6 +8,8 @@ You own `template.yaml`, `statemachine/`, `permissions.py`, `policies.cedar`, `a
 
 ## Thursday: first deploy
 
+Use the [P4 Day 1 implementation guide](P4-Day-1-Implementation.md) for the current checkout, team handoffs, and deployment steps for the live schedule.
+
 - [ ] Finish the account, users and budget alert.
 - [ ] Create the repo, the folders and the stand-in files from section 7.
 - [ ] Add `backend/requirements.txt`, then `template.yaml`, then deploy.
