@@ -1,39 +1,32 @@
-# Handover: Friday 18 December
+# Handover: Friday 18 December, afternoon
 
 Read this, then your own file in this folder.
 
-## Where we are (checked Friday morning)
+## Where we are
 
 | Piece | State |
 |---|---|
-| Website | Live at https://shaadi-desk.amplify.app. It still shows pretend data (`API_URL` is empty in `web/config.js`). |
-| API | Deployed. `GET /schedule` answers `503 {"message":"Schedule is pending."}`, which is the placeholder. |
-| CORS | Not yet allowing the Amplify site, so the browser cannot call the API from it yet. |
-| Dhruv's work | On the branch `feat/p4-day1` (template, deploy script, Cedar). **Not merged into `main`.** |
-| Raj's work | Nothing pushed yet (`db.py`, `seed.py`, `api.py`). |
-| Soham's work | Nothing pushed yet (`reader.py`). |
+| Website | Live at https://shaadi-desk.amplify.app, still on pretend data. A new design is on `design/mock-ui`, not merged. |
+| API | Deployed, but still the old placeholder: `GET /schedule` answers `503 Schedule is pending`. |
+| Schedule code | Written, on `feat/p2-api` (`db.py`, `seed.py`, `clash.py`, `api.py`). **Needs a deploy.** |
+| Sample wedding | Loaded into the table. Nishtha shares the private links outside Git. |
+| Message reader | `reader.py` is not on GitHub yet. |
+| Approval | `approvals.py`, the Day 2 routes and Cedar rules are not there yet. |
 
-## One fix everyone must know: the region is Sydney
+Nishtha is covering Raj today.
 
-The stack runs in **`ap-southeast-2` (Sydney)**, not Mumbai. Some plan files and code snippets still say `ap-south-1`.
-- Sign in with `aws login --region ap-southeast-2`.
-- Never hard-code a region in code that runs in Lambda. Lambda sets `AWS_REGION` itself.
-- When running a script on your own computer, first run `$env:AWS_DEFAULT_REGION = "ap-southeast-2"`.
+## Order of work
 
-## Order of work today
+1. **Dhruv** deploys `feat/p2-api`.
+2. **Nishtha** checks the live schedule and connects the website.
+3. **Soham** pushes `reader.py`, in parallel.
+4. **Dhruv** adds the routes, rules and simple approval, then deploys.
+5. **Nishtha** turns on the message routes in the website.
 
-1. **Dhruv** opens a pull request for `feat/p4-day1` and merges it, then runs the deploy with the Amplify address (see his file).
-2. **Raj** pushes `db.py`, `seed.py` and the schedule part of `api.py`, seeds the table, and shares private links.
-3. **Dhruv** points the API at Raj's `api.handler`.
-4. **Nishtha** sets `API_URL` and checks `GET /schedule` in the browser.
-5. **Soham** finishes `reader.py` with its tests, in parallel.
-6. Then the message-to-clash flow: `POST /messages`, `GET /proposals`, approve and reject.
+## For everyone
 
-## Rules
-
+- Region: `ap-southeast-2` (Sydney). Some older plan files say Mumbai.
+- Python 3.11.9: use `py -3.11`. Older plan files say 3.13.
 - Never commit private links (`#token=...`), passwords or keys.
-- Pull before you start: `git pull --rebase`.
 - Only one person deploys at a time. Say so in the group chat first.
-- If stuck for 45 minutes, post the exact error text in the chat.
-- Check-ins at 1 p.m. and 9 p.m.
 - Feature freeze: Saturday 10 p.m.

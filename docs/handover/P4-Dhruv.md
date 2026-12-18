@@ -1,35 +1,50 @@
 # Dhruv (P4): next steps
 
-**Done:** the stack is deployed in `ap-southeast-2` and the Amplify site is live at https://shaadi-desk.amplify.app. Your work is on `feat/p4-day1` and is **not yet on `main`**, so nobody else can see the template.
+## 1. Deploy the schedule (now)
 
-## Now
-- [ ] Open a pull request for `feat/p4-day1` and merge it.
-- [ ] Deploy with the site address so the browser can call the API. The address has no `/` at the end:
+`feat/p2-api` points `ApiFunction` at `api.handler` and removes your placeholder, as its comment asked. Start Docker Desktop, then:
+
+```powershell
+git fetch
+```
+
+```powershell
+git switch feat/p2-api
+```
 
 ```powershell
 .\scripts\deploy.ps1 -WebOrigin https://shaadi-desk.amplify.app
 ```
 
-- [ ] Check it from the site's address. A header `access-control-allow-origin` should appear:
+Always pass `-WebOrigin`. Without it the live site is blocked from the API.
+
+Check it. Without a token you should now get `401`, not `503`:
 
 ```powershell
-curl.exe -i -H "Origin: https://shaadi-desk.amplify.app" https://htmwrhjo6j.execute-api.ap-southeast-2.amazonaws.com/schedule
+curl.exe -i https://htmwrhjo6j.execute-api.ap-southeast-2.amazonaws.com/schedule
 ```
 
-- [ ] Tell Raj the table name (`shaadi-desk`), the region (Sydney) and that his seed can run.
-- [ ] Update `docs/plans/P4-Day-1-Implementation.md`. It says Mumbai, but the stack is in Sydney.
+- [ ] Tell Nishtha it is deployed.
+- [ ] Merge `feat/p2-api` into `main` once it works.
 
-## When Raj pushes `api.py`
-- [ ] Merge his branch, switch `ApiFunction` from `schedule_placeholder.handler` to `api.handler`, deploy, and remove the placeholder.
-- [ ] Check: no token gives 401, the coordinator link gives 200 with Haldi at 10:00, and the florist link has no budget.
+## 2. Make the message flow work
 
-## Before the message flow works
-- [ ] Add the routes `POST /messages`, `GET /proposals`, `POST /proposals/{id}/approve` and `POST /proposals/{id}/reject`.
-- [ ] Add `POST` to the CORS allowed methods. Today only `GET` is allowed, so the browser will block the paste box.
-- [ ] Give `ApiFunction` Bedrock access, and DynamoDB write access.
-- [ ] Replace the Day 1 policy file with the full one from `docs/plans/P4-Dhruv.md`.
+`api.py` already has the code for all four routes. It needs these from you:
 
-## Then
-- [ ] Step Functions approval flow. If it is not working by Saturday 6 p.m., keep the simple approve call and leave Step Functions out of the writeup.
-- [ ] Remove every stand-in, above all any `return True` in permissions.
-- [ ] Video and submission checklist.
+- [ ] `backend/approvals.py`: start with the simple version in `docs/plans/00-team-setup.md`, section 7. Move to Step Functions after it works.
+- [ ] `backend/policies.cedar`: add `submitMessage`, `viewProposals` and `decideProposal` for the coordinator, and `submitMessage` for vendors. Today Cedar refuses all of them.
+- [ ] `backend/permissions.py`: use the version in `docs/plans/P4-Dhruv.md` before Step Functions. The current one ignores `approved_by` and cannot act as the agent.
+- [ ] `backend/requirements.txt`: add `strands-agents`.
+- [ ] `template.yaml`:
+  - routes `POST /messages`, `GET /proposals`, `POST /proposals/{id}/approve`, `POST /proposals/{id}/reject` (in both `DefinitionBody` and the function `Events`)
+  - `POST` in the CORS allowed methods
+  - `dynamodb:PutItem` and `dynamodb:UpdateItem` on the table
+  - `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream`
+  - environment variable `MODEL_ID: global.amazon.nova-2-lite-v1:0`
+- [ ] Deploy after Soham's `reader.py` is in, then tell Nishtha.
+
+## 3. Then
+
+- [ ] Add Soham to the AWS project, if Soham cannot sign in yet.
+- [ ] Step Functions approval. If it is not working by Saturday 6 p.m., keep the simple version and leave Step Functions out of the writeup.
+- [ ] Video and submission checklist. The GitHub repo is private: make it public before submitting.
