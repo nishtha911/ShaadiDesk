@@ -1,0 +1,10 @@
+{
+  "name": "shaadi-desk-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static front end. The build only copies the site files into dist/.",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
