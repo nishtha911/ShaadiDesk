@@ -1,0 +1,165 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{8C1C3F}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Shaadi Desk --- Build Plan}
+\rhead{Rains of Castamere}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\done}[1]{\par\smallskip\textbf{\color{accent}Done when:} #1}
+\newcommand{\cut}[1]{\par\textbf{If behind:} #1}
+\newenvironment{daytable}
+  {\par\smallskip\tabularx{\textwidth}{@{}p{3.1cm}L@{}}\toprule
+   \textbf{Owner} & \textbf{Tasks} \\ \midrule}
+  {\bottomrule\endtabularx\par}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries\color{accent} Shaadi Desk}\\[4pt]
+  {\large Day-wise build plan, AWS Winter Hacks}\\[2pt]
+  17--20 December 2026 \quad$\cdot$\quad deadline: Sunday midnight IST
+\end{center}
+
+\section{What we are building}
+One relative ends up coordinating the whole wedding. They paste in messages from
+vendors and guests; the agent turns each into an update, code checks it for
+clashes, and nothing changes until the coordinator approves. Vendors install
+nothing.
+
+\textbf{The one demo moment:} the florist writes ``11 baje tak aayenge'', the
+haldi starts at 10, and the clash appears at once.
+
+\textbf{In scope:} one wedding, three roles (coordinator, relative, vendor),
+paste-a-message, clash detection, approval.\\
+\textbf{Out of scope:} WhatsApp integration, payments, seating, voice input,
+multiple weddings.
+
+\section{Team}
+\begin{tabularx}{\textwidth}{@{}p{1.2cm}Lp{4.2cm}@{}}
+\toprule
+\textbf{Role} & \textbf{Owns} & \textbf{Name} \\ \midrule
+P1 & Web app (Amplify) & \hrulefill \\
+P2 & Data model, API, clash checks (Lambda, DynamoDB) & \hrulefill \\
+P3 & Agent and message reading (Strands, Bedrock) & \hrulefill \\
+P4 & Permissions, approval flow, deployment, video (Cedar, Step Functions) & \hrulefill \\
+\bottomrule
+\end{tabularx}
+
+\section{Agree on these first}
+\textbf{Records} (one DynamoDB table):
+\begin{itemize}
+  \item \texttt{Slot}: title, start, end, vendor, setup minutes
+  \item \texttt{Vendor}: name, role link
+  \item \texttt{Message}: raw text, sender, time received
+  \item \texttt{Proposal}: slot, new time, clashes, draft reply, status
+\end{itemize}
+
+\textbf{API:}
+\begin{itemize}
+  \item \texttt{POST /messages} --- read a pasted message, return a proposal
+  \item \texttt{GET /schedule} --- the schedule, filtered by the caller's role
+  \item \texttt{POST /proposals/\{id\}/approve}
+  \item \texttt{POST /proposals/\{id\}/reject}
+\end{itemize}
+
+\textbf{Three rules that do not bend:}
+\begin{itemize}
+  \item Code decides whether there is a clash; the model only reads and writes language.
+  \item \texttt{approvedBy} comes from the signed-in coordinator, never from a message or the model.
+  \item An unclear message produces a question, not a guess.
+\end{itemize}
+
+\section{Day 1 --- Thursday 17 December: a skeleton that is live}
+\textbf{First hour, everyone:} confirm Bedrock answers a test call on the team
+account, set a budget alert, create the public repository, agree on Section 3.
+Ask someone who has organised a wedding what went wrong at the last minute.
+
+\begin{daytable}
+P1 & Schedule page and paste box, running on sample data. Deploy to Amplify. \\
+P2 & DynamoDB table, seed one wedding, \texttt{GET /schedule} behind API Gateway. \\
+P3 & Strands agent that turns a message into structured fields. Write 20 test messages in Hinglish and English. \\
+P4 & Infrastructure as code, deploy script, IAM roles. Spike: one Cedar check running inside Lambda. \\
+\end{daytable}
+\done{the public link shows the seeded schedule, loaded from DynamoDB.}
+\cut{deploy from the console by hand; tidy the infrastructure code later.}
+
+\section{Day 2 --- Friday 18 December: message to clash, end to end}
+\begin{daytable}
+P1 & Connect the paste box; show the proposal and highlight the clash. \\
+P2 & Clash rule: arrival time plus setup minutes must not pass the event start. Unit tests. \texttt{POST /messages}. \\
+P3 & Improve reading of vague times; return a question when unsure. Draft the reply to the vendor. \\
+P4 & Write the Cedar policies and role links. Start the Step Functions approval flow. \\
+\end{daytable}
+\done{pasting the florist message on the live site shows the haldi clash.}
+\cut{accept fixed sample messages in the demo and drop free-form guest messages.}
+
+\section{Day 3 --- Saturday 19 December: approval, permissions, polish}
+\begin{daytable}
+P1 & Approve and reject buttons; separate vendor and relative views; check on a phone. \\
+P2 & Apply an approved change and update only the affected schedules. \\
+P3 & Run all 20 test messages and record how many are read correctly. Test a message asking for the budget. \\
+P4 & Finish approval flow; enforce Cedar on every read and change. Record a rough video by evening. \\
+\end{daytable}
+\done{someone outside the team completes the flow without help.}
+\cut{replace Step Functions with a stored pending status and an approve call, and
+say so in the writeup.}
+\par\textbf{Feature freeze: Saturday 10 p.m.} After this, only fix bugs.
+
+\section{Day 4 --- Sunday 20 December: video and submission}
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}L@{}}
+\toprule
+\textbf{By (IST)} & \textbf{Task} \\ \midrule
+12 noon & Bug fixes done; reset the demo data. \\
+4 p.m. & Final video recorded and uploaded to YouTube. \\
+6 p.m. & README, architecture diagram and writeup finished. \\
+8 p.m. & Submit. The hours until midnight are spare. \\
+\bottomrule
+\end{tabularx}
+
+\section{Video script (under three minutes)}
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}L@{}}
+\toprule
+\textbf{Time} & \textbf{Show} \\ \midrule
+0:00--0:20 & The person and the problem, ideally the real story collected on Day 1. \\
+0:20--1:10 & Paste the florist message; the clash appears. \\
+1:10--1:45 & Approve; only the affected people's schedules change. \\
+1:45--2:10 & A vendor asks for the family budget and is refused. \\
+2:10--2:45 & Where AWS fits, with the diagram and the console. \\
+2:45--2:55 & Who it is for and the test result. \\
+\bottomrule
+\end{tabularx}
+
+\section{Submission checklist}
+\begin{itemize}[label=$\square$]
+  \item Public repository whose commit history falls within the event dates
+  \item Video under three minutes, public or unlisted, opens when signed out
+  \item Video shows AWS in use
+  \item Writeup covers the problem, the build and where AWS fits
+  \item AI coding tools listed, including Claude Code
+  \item Borrowed code and libraries credited with licences
+  \item All four members verified as students on AWS Builder Center
+  \item One submission for the team, on the hackathon's form
+\end{itemize}
+
+\end{document}
