@@ -62,8 +62,7 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      # Switch to api.handler and delete backend/schedule_placeholder.py once Raj commits backend/api.py.
-      Handler: schedule_placeholder.handler
+      Handler: api.handler
       Environment:
         Variables:
           TABLE_NAME: !Ref Table
