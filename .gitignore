@@ -3,3 +3,5 @@
 __pycache__/
 .env
 links.txt
+web/dist/
+web/node_modules/
