@@ -1,22 +1,112 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
   <title>Shaadi Desk</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Shaadi Desk</h1>
-  <p id="status"></p>
-  <section>
-    <h2>Paste a message</h2>
-    <textarea id="text" maxlength="500" rows="3" placeholder="bhaiya 11 baje tak aayenge"></textarea>
-    <button id="send">Check message</button>
-    <div id="result"></div>
-  </section>
-  <section><h2>Waiting for you</h2><div id="proposals"></div></section>
-  <section><h2>Schedule</h2><div id="schedule"></div></section>
+  <a class="skip-link" href="#main">Skip to the wedding desk</a>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Shaadi Desk home">
+      <img class="brand-mark" src="brand.svg" alt="">
+      <span class="brand-name">Shaadi Desk</span>
+    </a>
+    <div class="topbar-context">
+      <span>MEHRA WEDDING</span>
+      <span class="context-divider" aria-hidden="true"></span>
+      <time datetime="2026-12-26">Saturday, 26 Dec</time>
+    </div>
+    <span id="role-label" class="role-label">Coordinator</span>
+  </header>
+
+  <main id="main" class="page-shell">
+    <div id="demo-controls" class="demo-controls" hidden>
+      <span class="demo-indicator"><span aria-hidden="true"></span> DEMO</span>
+      <label>View as <select id="role-select" aria-label="Choose a demo role">
+        <option value="coordinator">Coordinator</option>
+        <option value="relative">Relative</option>
+        <option value="vendor">Florist</option>
+      </select></label>
+      <label>Preview <select id="state-select" aria-label="Choose a demo state">
+        <option value="clash">Timing clash</option>
+        <option value="question">Unclear message</option>
+        <option value="empty">No pending changes</option>
+        <option value="decided">Already decided</option>
+        <option value="approved">Approved change</option>
+        <option value="loading">Reading message</option>
+        <option value="error">Connection error</option>
+        <option value="private">Private link required</option>
+      </select></label>
+    </div>
+
+    <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="private-state" class="private-state" hidden aria-labelledby="private-title">
+      <img src="brand.svg" alt="" class="private-mark">
+      <p class="eyebrow">SHAADI DESK</p>
+      <h1 id="private-title">This link isn’t available</h1>
+      <p>Ask the wedding coordinator to resend your private link.</p>
+    </section>
+
+    <div id="app-content">
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">WEDDING DAY · HALDI</p>
+          <h1 id="page-title">Saturday, 26 December</h1>
+          <p class="page-subtitle">Haldi begins at <strong>10:00</strong> <span>·</span> Times shown in IST</p>
+        </div>
+      </section>
+
+      <div class="desk-grid">
+        <div class="primary-column">
+          <section id="decision-section" class="section-block" aria-labelledby="decision-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">ACTION REQUIRED</p>
+                <h2 id="decision-title">Waiting for your decision <span id="pending-count" class="count-pill">1</span></h2>
+              </div>
+            </div>
+            <div id="proposals" class="proposal-list"></div>
+          </section>
+
+          <section class="section-block schedule-block" aria-labelledby="timeline-title">
+            <div class="section-heading schedule-heading">
+              <div>
+                <p class="eyebrow">26 DECEMBER · SATURDAY</p>
+                <h2 id="timeline-title">Day schedule</h2>
+              </div>
+              <span class="schedule-timezone">IST</span>
+            </div>
+            <div id="schedule" class="timeline"></div>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section id="message-section" class="message-panel" aria-labelledby="message-title">
+            <div class="section-heading message-heading">
+              <div>
+                <p class="eyebrow">MESSAGE IN</p>
+                <h2 id="message-title">Check a timing</h2>
+              </div>
+            </div>
+            <p class="panel-intro">Paste the vendor’s message. We’ll compare it with the schedule.</p>
+            <label class="field-label" for="message-input">Vendor message</label>
+            <textarea id="message-input" maxlength="500" rows="4" placeholder="bhaiya 11 baje tak aayenge"></textarea>
+            <div class="form-footer">
+              <span id="character-count">0 / 500</span>
+              <button id="send" class="button button-primary" type="button"><span>Review timing</span><span aria-hidden="true">→</span></button>
+            </div>
+            <div id="result" class="message-result" aria-live="polite"></div>
+          </section>
+          <p class="privacy-note"><span class="privacy-mark" aria-hidden="true">✓</span> Nothing changes until you approve it.</p>
+        </aside>
+      </div>
+      <footer class="footer"><span>Shaadi Desk</span><span>Wedding day coordination</span></footer>
+    </div>
+  </main>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
