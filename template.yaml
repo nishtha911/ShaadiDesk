@@ -10,7 +10,7 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: python3.13
+    Runtime: python3.11
     Architectures:
       - x86_64
     CodeUri: backend/
