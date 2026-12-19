@@ -3,20 +3,133 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shaadi Desk</title>
+  <meta name="theme-color" content="#39263a">
+  <title>Shaadi Desk · Wedding workspace</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Shaadi Desk</h1>
-  <p id="status"></p>
-  <section>
-    <h2>Paste a message</h2>
-    <textarea id="text" maxlength="500" rows="3" placeholder="bhaiya 11 baje tak aayenge"></textarea>
-    <button id="send">Check message</button>
-    <div id="result"></div>
-  </section>
-  <section><h2>Waiting for you</h2><div id="proposals"></div></section>
-  <section><h2>Schedule</h2><div id="schedule"></div></section>
+  <a class="skip-link" href="#main">Skip to workspace</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <a class="brand" href="#overview" aria-label="Shaadi Desk workspace home">
+        <img src="brand.svg" alt="" class="brand-mark">
+        <span><strong>Shaadi Desk</strong><small>Wedding workspace</small></span>
+      </a>
+      <div class="nav-label">Workspace</div>
+      <nav class="side-nav">
+        <a class="nav-link active" href="#overview" id="overview-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#schedule" id="schedule-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          <span>Schedule</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <strong>AWS Winter Hacks</strong>
+        <span>By WeMakeDevs · Prototype</span>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="workspace-bar">
+        <div class="breadcrumb"><span>Wedding day</span><span aria-hidden="true">/</span><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="workspace-controls">
+          <label id="state-control" class="select-control" hidden>
+            <span class="sr-only">Preview demo state</span>
+            <select id="state-select" aria-label="Demo states">
+              <option value="clash">Demo states · Timing clash</option>
+              <option value="question">Demo states · Unclear message</option>
+              <option value="empty">Demo states · Empty</option>
+              <option value="decided">Demo states · Already decided</option>
+              <option value="approved">Demo states · Approved</option>
+              <option value="loading">Demo states · Reading message</option>
+              <option value="error">Demo states · Error</option>
+              <option value="private">Demo states · Private link</option>
+            </select>
+          </label>
+          <label id="role-control" class="select-control role-control" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+            <span class="sr-only">Choose demo role</span>
+            <select id="role-select" aria-label="Choose demo role">
+              <option value="coordinator">Coordinator</option>
+              <option value="relative">Relative</option>
+              <option value="vendor">Florist</option>
+            </select>
+          </label>
+          <span id="live-role" class="live-role" hidden></span>
+        </div>
+      </header>
+
+      <main id="main" class="main-content">
+        <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
+        <section id="private-state" class="private-state" hidden>
+          <img src="brand.svg" alt="" class="private-mark">
+          <h1>Private link required</h1>
+          <p>Open Shaadi Desk using the private link shared by the wedding coordinator.</p>
+        </section>
+
+        <div id="app-content">
+          <section id="overview" class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+              <p class="hero-kicker">THE HALDI CEREMONY</p>
+              <h1 id="hero-title">Haldi day</h1>
+              <p class="hero-description">Check vendor messages against the wedding schedule.</p>
+              <div class="hero-meta">
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>26 December 2026</span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Haldi at 10:00 IST</span>
+              </div>
+            </div>
+            <img src="haldi-arch.svg" class="hero-art" alt="" aria-hidden="true">
+          </section>
+
+          <div class="overview-grid">
+            <section id="message-section" class="panel message-panel" aria-labelledby="message-title">
+              <div class="panel-heading">
+                <div class="heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-3.5-.7L4 20l1.2-3.4A7.2 7.2 0 0 1 4 12c0-4.1 3.6-7.5 8-7.5s8 3.1 8 7Z"/></svg></div>
+                <div><h2 id="message-title">Check a vendor message</h2><p>Paste a message in Hindi, Hinglish, or English.</p></div>
+              </div>
+              <div class="vendor-field" id="vendor-field">
+                <label for="vendor-select">Vendor</label>
+                <select id="vendor-select" aria-label="Select vendor">
+                  <option value="florist">Florist</option>
+                  <option value="caterer">Caterer</option>
+                  <option value="photographer">Photographer</option>
+                </select>
+              </div>
+              <label for="message-input" class="sr-only">Vendor message</label>
+              <textarea id="message-input" maxlength="500" rows="4" placeholder="e.g. bhaiya 11 baje tak aayenge"></textarea>
+              <div class="message-actions">
+                <div class="examples"><span>Try:</span><button id="example-clash" type="button">Florist delay</button><button id="example-question" type="button">Unclear message</button></div>
+                <button id="send" type="button" class="button button-primary"><span>Check timing</span><span aria-hidden="true">→</span></button>
+              </div>
+              <div id="result" class="message-result" aria-live="polite"></div>
+            </section>
+
+            <section id="decision-section" class="panel decision-panel" aria-labelledby="decision-title">
+              <div class="panel-heading decision-heading">
+                <div class="heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></div>
+                <div><h2 id="decision-title">Awaiting a decision</h2><p>The schedule changes only when you approve.</p></div>
+                <span id="pending-count" class="pending-count">1 pending</span>
+              </div>
+              <div id="proposals" class="proposal-list"></div>
+            </section>
+          </div>
+
+          <section id="schedule" class="panel schedule-panel" aria-labelledby="schedule-title">
+            <div class="schedule-heading">
+              <div><h2 id="schedule-title">Day schedule</h2><p>Saturday, 26 December 2026</p></div>
+              <span class="event-time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><span>Haldi starts at 10:00 IST</span></span>
+            </div>
+            <div id="schedule-table" class="schedule-table" role="table" aria-label="Wedding day schedule"></div>
+          </section>
+          <footer class="page-footer"><span>Prototype · Changes reset when you reload.</span><span id="footer-context">Simulated extraction · Code checks timing · Coordinator approves</span></footer>
+        </div>
+      </main>
+    </div>
+  </div>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
