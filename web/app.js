@@ -1,94 +1,479 @@
 const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
 const $ = (id) => document.getElementById(id);
+const DEMO = !API_URL;
 
-const MOCK = {
-  "/schedule": { role: "coordinator",
-    events: [{ id: "haldi", title: "Haldi", start: "2026-12-26T10:00" }],
-    bookings: [{ id: "florist-haldi", eventId: "haldi", title: "Flowers for haldi",
-                 arrival: "2026-12-26T09:00", budget: 15000 }] },
-  "/proposals": { proposals: [{ id: "demo", status: "pending", text: "11 baje tak aayenge",
-    oldArrival: "2026-12-26T09:00", newArrival: "2026-12-26T11:00",
-    clashes: ["Flowers for haldi: ready 90 min after Haldi starts"], replyDraft: "Can you come by 9?" }] },
+const makeSchedule = () => ({
+  role: "coordinator",
+  events: [{ id: "haldi", title: "Haldi", start: "2026-12-26T10:00" }],
+  bookings: [
+    { id: "florist-haldi", eventId: "haldi", vendorId: "florist", title: "Flowers for Haldi", arrival: "2026-12-26T09:00", setupMinutes: 30, budget: 15000 },
+    { id: "caterer-haldi", eventId: "haldi", vendorId: "caterer", title: "Breakfast and snacks", arrival: "2026-12-26T08:00", setupMinutes: 90, budget: 40000 },
+    { id: "photographer-haldi", eventId: "haldi", vendorId: "photographer", title: "Photography", arrival: "2026-12-26T09:30", setupMinutes: 15, budget: 25000 },
+  ],
+});
+const makeClashProposal = (text = "bhaiya 11 baje tak aayenge", vendorId = "florist") => {
+  const booking = mock.schedule.bookings.find((item) => item.vendorId === vendorId) || mock.schedule.bookings[0];
+  const event = mock.schedule.events.find((item) => item.id === booking.eventId);
+  const readyAt = minutes("2026-12-26T11:00") + Number(booking.setupMinutes || 0);
+  const lateBy = event ? readyAt - minutes(event.start) : 0;
+  return {
+    id: "demo-clash", status: "pending", text, bookingId: booking.id,
+    oldArrival: booking.arrival, newArrival: "2026-12-26T11:00",
+    clashes: lateBy > 0 ? [`${booking.title}: ready ${lateBy} min after ${event.title} starts`] : [], question: null,
+    replyDraft: `Thanks for the update. Could you arrive by ${booking.arrival.slice(11, 16)} so everything is ready before ${event?.title || "the event"} begins at ${time(event?.start)}?`,
+  };
 };
 
+let mock = { schedule: makeSchedule(), proposals: [], log: [], lastDecision: "" };
+let lastRendered = "";
+let currentRole = "coordinator";
+let currentState = "clash";
+let currentVendor = "florist";
+let activeSchedule = makeSchedule();
+
+function applyDemoState() {
+  mock = { schedule: makeSchedule(), proposals: [], log: [], lastDecision: "" };
+  if (["clash", "loading"].includes(currentState)) mock.proposals = [makeClashProposal()];
+  if (currentState === "question") mock.proposals = [{
+    id: "demo-question", status: "question", text: "thoda late hoga", bookingId: null,
+    oldArrival: null, newArrival: null, clashes: [],
+    question: "What time should we expect you?",
+    replyDraft: "Thanks for letting us know. What time do you expect to arrive?",
+  }];
+  if (currentState === "decided") mock.lastDecision = "rejected";
+  if (currentState === "approved") {
+    mock.schedule.bookings.find((item) => item.id === "florist-haldi").arrival = "2026-12-26T11:00";
+    mock.lastDecision = "approved";
+  }
+}
+
 async function api(path, method = "GET", body) {
-  if (!API_URL) return MOCK[path] || MOCK["/proposals"].proposals[0];
-  const res = await fetch(API_URL + path, {
+  if (DEMO) {
+    if (path === "/schedule") {
+      let bookings = mock.schedule.bookings;
+      if (currentRole === "vendor") bookings = bookings.filter((item) => item.vendorId === currentVendor);
+      bookings = bookings.map((item) => {
+        const copy = { ...item };
+        if (currentRole !== "coordinator") delete copy.budget;
+        return copy;
+      });
+      return { ...mock.schedule, role: currentRole, bookings };
+    }
+    if (path === "/proposals") return { proposals: mock.proposals, log: mock.log };
+    if (path === "/messages" && method === "POST") return makeMockProposal(body.text, currentRole === "vendor" ? currentVendor : $("vendor-select").value);
+    const match = path.match(/^\/proposals\/([^/]+)\/(approve|reject)$/);
+    if (match && method === "POST") return decideMock(match[1], match[2]);
+    throw new Error("That demo action isn’t available.");
+  }
+
+  const response = await fetch(API_URL + path, {
     method,
     headers: { "content-type": "application/json", "x-role-token": token },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || data.message || "Request failed");
+  let data = {};
+  try { data = await response.json(); } catch { data = {}; }
+  if (!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status})`);
   return data;
 }
 
-// Always use textContent: vendor messages must never be run as HTML.
-function el(tag, text, cls) {
+// Keep all API- and message-supplied text as text; never parse it as markup.
+function el(tag, text, className) {
   const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  if (className) node.className = className;
   return node;
 }
 
-const time = (iso) => iso ? iso.slice(11, 16) : "";
+const time = (iso) => iso ? iso.slice(11, 16) : "—";
+const minutes = (iso) => {
+  if (!iso) return 0;
+  const [hours, mins] = iso.slice(11, 16).split(":").map(Number);
+  return hours * 60 + mins;
+};
+const formatMinutes = (value) => `${String(Math.floor(value / 60) % 24).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+const bookingById = (id) => activeSchedule.bookings.find((booking) => booking.id === id);
+const eventForBooking = (booking) => activeSchedule.events.find((event) => event.id === booking?.eventId);
 
-function card(p, withButtons) {
-  const box = el("div", "", "card");
-  box.append(el("p", `"${p.text}"`));
-  if (p.question) box.append(el("p", "Question: " + p.question, "warn"));
-  if (p.newArrival) box.append(el("p", `${time(p.oldArrival)} to ${time(p.newArrival)}`));
-  (p.clashes || []).forEach((c) => box.append(el("p", c, "clash")));
-  if (p.replyDraft) box.append(el("p", "Draft reply: " + p.replyDraft));
-  if (withButtons && p.status === "pending") {
-    for (const action of ["approve", "reject"]) {
-      const button = el("button", action);
-      button.onclick = async () => {
-        button.disabled = true;
-        await run(() => api(`/proposals/${p.id}/${action}`, "POST"));
-        setTimeout(load, 2000);
-      };
-      box.append(button);
-    }
-  }
-  return box;
+function makeMockProposal(text, vendorId) {
+  const isUnclear = /thoda|late|baad|dekhenge/i.test(text) && !/\d/.test(text);
+  if (isUnclear) return {
+    id: `q-${Date.now()}`, status: "question", text, bookingId: null,
+    oldArrival: null, newArrival: null, clashes: [],
+    question: "What time should we expect you?",
+    replyDraft: "Thanks for letting us know. What time do you expect to arrive?",
+  };
+  return { ...makeClashProposal(text, vendorId), id: `p-${Date.now()}` };
 }
 
+function decideMock(id, action) {
+  const proposal = mock.proposals.find((item) => item.id === id);
+  if (!proposal || !["new", "pending"].includes(proposal.status)) throw new Error("This change has already been decided.");
+  proposal.status = action === "approve" ? "approved" : "rejected";
+  mock.lastDecision = proposal.status;
+  mock.log.unshift({ at: new Date().toISOString(), who: "coordinator", decision: proposal.status, bookingId: proposal.bookingId, newArrival: proposal.newArrival });
+  if (proposal.status === "approved") {
+    const booking = mock.schedule.bookings.find((item) => item.id === proposal.bookingId);
+    if (booking) booking.arrival = proposal.newArrival;
+    currentState = "approved";
+  } else {
+    currentState = "decided";
+  }
+  mock.proposals = [];
+  return { ok: true };
+}
+
+function showNotice(message, isError = false) {
+  const notice = $("status");
+  notice.textContent = message;
+  notice.className = isError ? "notice is-error" : "notice";
+  notice.hidden = false;
+}
+function clearNotice() {
+  $("status").hidden = true;
+  $("status").textContent = "";
+}
+function isPrivateLinkError(error) { return /private link|unauthorized|token|401|403/i.test(error.message); }
 async function run(work) {
-  try { $("status").textContent = ""; return await work(); }
-  catch (error) { $("status").textContent = error.message; }
+  try { clearNotice(); return await work(); }
+  catch (error) {
+    if (isPrivateLinkError(error)) showPrivateState();
+    else showNotice(error.message || "Something went wrong. Please try again.", true);
+    return null;
+  }
+}
+
+function showPrivateState() {
+  $("app-content").hidden = true;
+  $("private-state").hidden = false;
+}
+
+function loadingNode(text) {
+  const node = el("div", undefined, "is-loading");
+  node.setAttribute("role", "status");
+  node.append(el("span", undefined, "spinner"), el("span", text));
+  return node;
+}
+
+function renderProposals(proposals) {
+  const root = $("proposals");
+  const visible = proposals.filter((proposal) => ["new", "pending", "question"].includes(proposal.status));
+  $("pending-count").textContent = `${visible.length} pending`;
+  if (!visible.length) {
+    let title = "No changes need a decision";
+    let description = "New vendor timing requests will appear here.";
+    if (currentState === "decided") {
+      title = "This change was already decided";
+      description = "The florist’s booked arrival remains at 09:00.";
+    }
+    if (currentState === "approved") {
+      title = "Change approved";
+      description = "The florist’s arrival is now 11:00. The schedule below has been updated.";
+    }
+    root.replaceChildren(emptyCard(title, description));
+    return;
+  }
+  root.replaceChildren(...visible.map(proposalCard));
+}
+
+function emptyCard(title, description) {
+  const node = el("div", undefined, "empty-card");
+  node.append(el("strong", title), el("p", description));
+  return node;
+}
+
+function proposalCard(proposal) {
+  if (proposal.status === "question" || proposal.question) {
+    const card = el("article", undefined, "question-card");
+    card.append(el("h3", "Clarification needed"));
+    card.append(el("p", `Message: “${proposal.text || ""}”`));
+    card.append(el("p", proposal.question || "What time should we expect you?", "question-prompt"));
+    return card;
+  }
+
+  const booking = bookingById(proposal.bookingId) || { title: "Vendor booking", setupMinutes: 0 };
+  const event = eventForBooking(booking);
+  const readyAt = minutes(proposal.newArrival) + Number(booking.setupMinutes || 0);
+  const lateBy = event ? readyAt - minutes(event.start) : 0;
+  const card = el("article", undefined, proposal.clashes?.length ? "proposal-card is-clash" : "proposal-card");
+  const summary = el("div", undefined, "proposal-summary");
+  const titleLine = el("div", undefined, "proposal-title-line");
+  titleLine.append(el("strong", booking.title, "proposal-title"));
+  const label = el("span", undefined, "clash-label");
+  label.append(clashIcon(), el("span", proposal.clashes?.length ? "Timing clash" : "Timing change"));
+  titleLine.append(label);
+  summary.append(titleLine);
+  const times = el("div", undefined, "arrival-change");
+  times.append(el("span", "Arrival"), el("strong", time(proposal.oldArrival)), el("span", "→", "arrival-arrow"), el("strong", time(proposal.newArrival)));
+  summary.append(times);
+  const impactText = event && lateBy > 0
+    ? `Ready at ${formatMinutes(readyAt)}, ${lateBy} min after ${event.title} starts.`
+    : (proposal.clashes || []).join(" · ") || "No schedule clash found.";
+  summary.append(el("p", impactText, "impact-copy"));
+  const details = el("div", undefined, "proposal-details");
+  details.hidden = false;
+  const source = el("p", undefined, "source-message");
+  source.append(el("strong", "Original message"), document.createTextNode(`“${proposal.text || ""}”`));
+  details.append(source);
+  if (proposal.replyDraft) {
+    const reply = el("div", undefined, "reply-box");
+    reply.append(el("strong", "Draft reply"));
+    const replyLine = el("div", undefined, "reply-line");
+    replyLine.append(el("p", proposal.replyDraft));
+    const copy = el("button", "Copy", "copy-button");
+    copy.type = "button";
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(proposal.replyDraft); copy.textContent = "Copied"; }
+      catch { copy.textContent = "Copy unavailable"; }
+    };
+    replyLine.append(copy);
+    reply.append(replyLine);
+    details.append(reply);
+  }
+  if (["new", "pending"].includes(proposal.status) && (DEMO || ENABLE_DAY2_ROUTES)) {
+    const actions = el("div", undefined, "proposal-actions");
+    for (const [decision, text, className] of [["reject", "Reject", "decision-button"], ["approve", "Approve", "decision-button approve"]]) {
+      const button = el("button", text, className);
+      button.type = "button";
+      button.onclick = async () => {
+        button.disabled = true;
+        const result = await run(() => api(`/proposals/${proposal.id}/${decision}`, "POST"));
+        if (!result) { button.disabled = false; return; }
+        await load();
+      };
+      actions.append(button);
+    }
+    details.append(actions);
+  }
+  const review = el("button", "Close details ↑", "review-link");
+  review.type = "button";
+  review.setAttribute("aria-expanded", "true");
+  review.onclick = () => {
+    details.hidden = !details.hidden;
+    review.setAttribute("aria-expanded", String(!details.hidden));
+    review.textContent = details.hidden ? "Review change →" : "Close details ↑";
+  };
+  card.append(summary, review, details);
+  return card;
+}
+
+function clashIcon() {
+  const wrapper = el("span", undefined);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M10 2.5 18 17H2L10 2.5Z");
+  const mark = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  mark.setAttribute("d", "M10 7v4m0 2.5h.01");
+  svg.append(path, mark);
+  wrapper.append(svg);
+  return wrapper;
+}
+
+function renderSchedule(data) {
+  const root = $("schedule-table");
+  const coordinator = data.role === "coordinator";
+  const columns = coordinator ? ["Booking", "Arrival", "Setup", "Ready by", "Budget"] : ["Booking", "Arrival", "Setup", "Ready by"];
+  const header = el("div", undefined, "schedule-header");
+  header.setAttribute("role", "row");
+  columns.forEach((column) => header.append(el("span", column, "schedule-columnhead")));
+  const rows = (data.bookings || []).slice().sort((a, b) => a.arrival.localeCompare(b.arrival)).map((booking) => {
+    const row = el("div", undefined, "schedule-row");
+    row.setAttribute("role", "row");
+    const vendorName = { florist: "Florist", caterer: "Caterer", photographer: "Photographer" }[booking.vendorId] || "Vendor";
+    const name = el("div", undefined, "booking-name schedule-cell");
+    name.setAttribute("role", "cell");
+    name.append(el("strong", booking.title));
+    name.append(el("span", vendorName));
+    if (mock.lastDecision === "approved" && booking.id === "florist-haldi") name.append(el("span", "Updated", "updated-tag"));
+    row.append(name);
+    const setup = Number(booking.setupMinutes || 0);
+    const ready = minutes(booking.arrival) + setup;
+    for (const [key, text] of [["arrival", time(booking.arrival)], ["setup", `${setup} min`], ["ready", formatMinutes(ready)]]) {
+      const cell = el("span", text, "schedule-cell");
+      cell.dataset.column = key;
+      cell.dataset.label = { arrival: "Arrival", setup: "Setup", ready: "Ready by" }[key];
+      cell.setAttribute("role", "cell");
+      const event = eventForBooking(booking);
+      if (key === "ready" && event && ready > minutes(event.start)) {
+        cell.classList.add("is-late");
+        cell.append(el("small", " Late"));
+      }
+      row.append(cell);
+    }
+    if (coordinator) {
+      const budget = el("span", booking.budget !== undefined ? `₹${Number(booking.budget).toLocaleString("en-IN")}` : "—", "schedule-cell budget-cell");
+      budget.dataset.label = "Budget";
+      budget.setAttribute("role", "cell");
+      row.append(budget);
+    }
+    return row;
+  });
+  if (!rows.length) {
+    root.replaceChildren(emptyCard("No bookings to show", "Your assigned wedding bookings will appear here."));
+    return;
+  }
+  root.replaceChildren(header, ...rows);
+}
+
+const vendorLabel = (id) => id ? id[0].toUpperCase() + id.slice(1) : "Vendor";
+
+function renderLog(entries) {
+  const root = $("activity");
+  root.hidden = !entries.length;
+  root.replaceChildren(el("h3", "Activity"), ...entries.map((entry) => {
+    const title = bookingById(entry.bookingId)?.title || "Booking";
+    const at = new Date(entry.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+    const what = entry.decision === "approved" ? `moved to ${time(entry.newArrival)}` : "change rejected";
+    return el("p", `${at} · ${title}: ${what} by ${entry.who}`);
+  }));
+}
+
+function renderBriefing(data) {
+  const event = (data.events || [])[0];
+  const bookings = (data.bookings || []).slice().sort((a, b) => a.arrival.localeCompare(b.arrival));
+  if (!event || !bookings.length) { $("briefing").hidden = true; return; }
+  const late = bookings.filter((item) => minutes(item.arrival) + Number(item.setupMinutes || 0) > minutes(event.start));
+  const first = bookings[0];
+  $("briefing").hidden = false;
+  $("briefing").textContent = data.role === "vendor"
+    ? `Today: arrive by ${time(first.arrival)} for ${first.title}. ${event.title} starts at ${time(event.start)}.`
+    : `Today: first arrival ${time(first.arrival)} (${first.title}). ${event.title} starts at ${time(event.start)}. ` +
+      (late.length ? `Running late: ${late.map((item) => item.title).join(", ")}.` : "Everyone is on time.");
+  $("briefing").classList.toggle("is-late", late.length > 0);
+}
+
+function setRole(role) {
+  currentRole = role;
+  currentVendor = "florist";
+  load();
 }
 
 async function load() {
+  clearNotice();
+  if (DEMO) {
+    $("state-control").hidden = false;
+    $("role-control").hidden = false;
+    $("live-role").hidden = true;
+    $("role-select").value = currentRole;
+    $("state-select").value = currentState;
+    if (currentState === "private") {
+      showPrivateState();
+      return;
+    }
+  } else {
+    $("state-control").hidden = true;
+    $("role-control").hidden = true;
+    if (!token) { showPrivateState(); return; }
+  }
+  $("private-state").hidden = true;
+  $("app-content").hidden = false;
+
+  if (DEMO && currentState === "loading") $("result").replaceChildren(loadingNode("Reading message…"));
   const data = await run(() => api("/schedule"));
   if (!data) return;
-  $("schedule").replaceChildren(...data.events.flatMap((e) => [
-    el("h3", `${e.title} at ${time(e.start)}`),
-    ...data.bookings.filter((b) => b.eventId === e.id).map((b) =>
-      el("p", `${b.title}: arrives ${time(b.arrival)}` + (b.budget ? ` (Rs ${b.budget})` : ""))),
-  ]));
-  if (data.role === "coordinator") {
-    const list = (await run(() => api("/proposals"))) || { proposals: [] };
-    $("proposals").replaceChildren(...list.proposals
-      .filter((p) => p.status === "pending").map((p) => card(p, true)));
-  } else {
-    $("proposals").parentElement.hidden = true;
+  activeSchedule = data;
+  $("live-role").textContent = data.role === "vendor" ? `Vendor · ${vendorLabel(data.bookings[0]?.vendorId)}` : data.role[0].toUpperCase() + data.role.slice(1);
+  $("live-role").hidden = DEMO;
+  $("decision-section").hidden = data.role !== "coordinator";
+  $("message-section").hidden = data.role === "relative" || (data.role === "vendor" && !DEMO && !ENABLE_DAY2_ROUTES);
+  $("vendor-field").hidden = data.role !== "coordinator" || !DEMO;
+  $("message-title").textContent = data.role === "vendor" ? "Send a timing update" : "Check a vendor message";
+  $("send").firstChild.textContent = data.role === "vendor" ? "Send update" : "Check timing";
+  $("message-section").querySelector(".panel-heading p").textContent = data.role === "vendor"
+    ? "Tell the coordinator when you expect to arrive."
+    : "Paste a message in Hindi, Hinglish, or English.";
+  $("hero-description").textContent = data.role === "vendor"
+    ? "See your bookings and send the coordinator a timing update."
+    : "Check vendor messages against the wedding schedule.";
+  $("schedule-title").textContent = data.role === "vendor" ? "Your bookings" : "Day schedule";
+  $("footer-context").textContent = data.role === "vendor"
+    ? "Vendor view · Only your bookings are shown"
+    : data.role === "relative"
+      ? "Read-only view · Budgets are hidden"
+      : `${DEMO ? "Simulated extraction" : "AI reads the message"} · Code checks timing · You approve changes`;
+  $("footer-note").textContent = DEMO ? "Prototype · Changes reset when you reload." : "Prototype · Sample wedding with made-up data.";
+
+  if (DEMO) {
+    if (currentState !== "loading") $("result").replaceChildren();
+    renderProposals(mock.proposals);
+    renderLog(mock.log);
+  } else if (data.role === "coordinator" && ENABLE_DAY2_ROUTES) {
+    const list = await run(() => api("/proposals"));
+    if (!list) return;
+    // Redraw only when something changed, so the 10 second refresh leaves open cards alone.
+    const snapshot = JSON.stringify([list, data.bookings]);
+    if (snapshot !== lastRendered) {
+      lastRendered = snapshot;
+      renderProposals(list.proposals || []);
+      renderLog(list.log || []);
+    }
+  } else if (data.role === "coordinator") {
+    $("pending-count").textContent = "0 pending";
+    $("proposals").replaceChildren(emptyCard("Approvals are not connected yet", "Message and decision routes will appear here when they’re enabled."));
   }
-  $("send").parentElement.hidden = data.role === "relative";
+  renderSchedule(data);
+  renderBriefing(data);
+  if (DEMO && currentState === "error") showNotice("We couldn’t load the schedule. Check your connection and try again.", true);
 }
 
+$("state-select").addEventListener("change", (event) => {
+  currentState = event.target.value;
+  applyDemoState();
+  load();
+});
+$("role-select").addEventListener("change", (event) => setRole(event.target.value));
+$("vendor-select").addEventListener("change", (event) => { currentVendor = event.target.value; });
+$("example-clash").onclick = () => {
+  $("message-input").value = "phool wale bhaiya 11 baje tak aayenge";
+  $("message-input").focus();
+};
+$("example-question").onclick = () => {
+  $("message-input").value = "thoda late hoga";
+  $("message-input").focus();
+};
 $("send").onclick = async () => {
-  const text = $("text").value.trim();
-  if (!text) return;
-  $("send").disabled = true;
-  const proposal = await run(() => api("/messages", "POST", { text }));
-  $("send").disabled = false;
-  if (proposal) {
-    $("result").replaceChildren(card(proposal, false));
-    setTimeout(load, 2000);
+  const input = $("message-input");
+  const text = input.value.trim();
+  if (!text) { input.focus(); showNotice("Paste a vendor message to check its timing.", true); return; }
+  if (!DEMO && !ENABLE_DAY2_ROUTES) {
+    showNotice("Message checking isn’t connected yet. The live schedule is available while the message routes are being built.");
+    return;
   }
+  const button = $("send");
+  button.disabled = true;
+  $("result").replaceChildren(loadingNode("Reading message…"));
+  const proposal = await run(async () => {
+    if (DEMO) await new Promise((resolve) => setTimeout(resolve, 450));
+    return api("/messages", "POST", { text });
+  });
+  button.disabled = false;
+  if (!proposal) return;
+  if (DEMO) {
+    mock.proposals = [proposal];
+    currentState = proposal.status === "question" ? "question" : "clash";
+    $("state-select").value = currentState;
+    renderProposals(mock.proposals);
+    $("result").replaceChildren();
+  } else if (activeSchedule.role === "vendor") {
+    $("result").replaceChildren(emptyCard("Sent to the coordinator", proposal.question || "They will confirm your new time."));
+  } else {
+    $("result").replaceChildren();
+  }
+  input.value = "";
+  await load();
 };
 
+for (const link of document.querySelectorAll(".nav-link")) {
+  link.addEventListener("click", () => {
+    document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
+    link.classList.add("active");
+    $("breadcrumb-current").textContent = link.textContent.trim();
+  });
+}
 window.addEventListener("hashchange", () => location.reload());
+
+applyDemoState();
 load();
-if (API_URL) setInterval(load, 10000);  // picks up messages sent by vendors
+if (API_URL) setInterval(load, 10000);
