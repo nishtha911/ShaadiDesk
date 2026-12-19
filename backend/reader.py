@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 
@@ -74,6 +75,7 @@ def read_message(text, bookings):
         )
         return check(result.structured_output.model_dump(), bookings)
     except Exception:
+        logging.exception("Model call failed")  # visible in CloudWatch
         return check(
             {
                 "booking_id": None,

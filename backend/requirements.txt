@@ -1,2 +1,2 @@
 cedarpy==4.12.2
-strands-agents
+strands-agents[gemini]

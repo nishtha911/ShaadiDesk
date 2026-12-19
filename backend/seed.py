@@ -12,6 +12,10 @@ import db
 
 SITE = sys.argv[1].rstrip("/")
 
+for kind in ("PROPOSAL", "LOG"):
+    for old in db.list_all(kind):
+        db.table.delete_item(Key={"pk": old["pk"], "sk": old["sk"]})
+
 db.put("EVENT", {"id": "haldi", "title": "Haldi", "start": "2026-12-26T10:00"})
 
 for vendor, title, arrival, setup, budget in [

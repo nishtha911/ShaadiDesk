@@ -76,7 +76,7 @@
             <div class="hero-copy">
               <p class="hero-kicker">THE HALDI CEREMONY</p>
               <h1 id="hero-title">Haldi day</h1>
-              <p class="hero-description">Check vendor messages against the wedding schedule.</p>
+              <p class="hero-description" id="hero-description">Check vendor messages against the wedding schedule.</p>
               <div class="hero-meta">
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>26 December 2026</span>
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Haldi at 10:00 IST</span>
@@ -115,6 +115,7 @@
                 <span id="pending-count" class="pending-count">1 pending</span>
               </div>
               <div id="proposals" class="proposal-list"></div>
+              <div id="activity" class="activity" hidden></div>
             </section>
           </div>
 
@@ -123,9 +124,10 @@
               <div><h2 id="schedule-title">Day schedule</h2><p>Saturday, 26 December 2026</p></div>
               <span class="event-time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg><span>Haldi starts at 10:00 IST</span></span>
             </div>
+            <p id="briefing" class="briefing" hidden></p>
             <div id="schedule-table" class="schedule-table" role="table" aria-label="Wedding day schedule"></div>
           </section>
-          <footer class="page-footer"><span>Prototype · Changes reset when you reload.</span><span id="footer-context">Simulated extraction · Code checks timing · Coordinator approves</span></footer>
+          <footer class="page-footer"><span id="footer-note">Prototype · Changes reset when you reload.</span><span id="footer-context">Simulated extraction · Code checks timing · Coordinator approves</span></footer>
         </div>
       </main>
     </div>

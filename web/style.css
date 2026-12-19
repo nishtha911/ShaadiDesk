@@ -222,3 +222,16 @@ textarea::placeholder { color: #857982; }
   .page-footer { align-items: flex-start; flex-direction: column; padding: 17px 3px 0; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* The clash comes first, full width, and is hard to miss. */
+.overview-grid { grid-template-columns: minmax(0, 1fr); }
+#decision-section { order: -1; }
+.proposal-card.is-clash { border-left: 5px solid var(--clay); background: var(--clay-wash); padding: 12px; }
+.proposal-card.is-clash .arrival-change strong { font-size: 26px; }
+.proposal-card.is-clash .impact-copy { color: #8c3e2c; font-size: 17px; font-weight: 700; }
+.schedule-cell.is-late { color: #8c3e2c; font-weight: 700; }
+.briefing { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--green-wash); color: var(--green); font-size: 14px; }
+.briefing.is-late { background: var(--clay-wash); color: #8c3e2c; }
+.activity { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; color: var(--body); }
+.activity h3 { margin: 0 0 6px; font-size: 13px; color: var(--plum); }
+.activity p { margin: 3px 0; }

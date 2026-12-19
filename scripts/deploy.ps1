@@ -16,6 +16,14 @@ try {
         '--confirm-changeset', '--no-fail-on-empty-changeset',
         '--parameter-overrides', "ParameterKey=WebOrigin,ParameterValue=$WebOrigin"
     )
+    # Optional Gemini key, from the environment or the gitignored .env file.
+    $GeminiKey = $env:GEMINI_API_KEY
+    if (-not $GeminiKey -and (Test-Path .env)) {
+        $Line = Get-Content .env | Where-Object { $_ -match '^\s*GEMINI_API_KEY\s*=' } | Select-Object -First 1
+        if ($Line) { $GeminiKey = ($Line -split '=', 2)[1].Trim().Trim('"', "'") }
+    }
+    if ($GeminiKey) { $DeployOptions += "ParameterKey=GeminiApiKey,ParameterValue=$GeminiKey" }
+
     sam deploy @DeployOptions
     if ($LASTEXITCODE -ne 0) { throw 'SAM deployment failed.' }
 } finally {

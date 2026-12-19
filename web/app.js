@@ -1,5 +1,4 @@
 const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
-const ENABLE_DAY2_ROUTES = false;
 const $ = (id) => document.getElementById(id);
 const DEMO = !API_URL;
 
@@ -25,14 +24,15 @@ const makeClashProposal = (text = "bhaiya 11 baje tak aayenge", vendorId = "flor
   };
 };
 
-let mock = { schedule: makeSchedule(), proposals: [], lastDecision: "" };
+let mock = { schedule: makeSchedule(), proposals: [], log: [], lastDecision: "" };
+let lastRendered = "";
 let currentRole = "coordinator";
 let currentState = "clash";
 let currentVendor = "florist";
 let activeSchedule = makeSchedule();
 
 function applyDemoState() {
-  mock = { schedule: makeSchedule(), proposals: [], lastDecision: "" };
+  mock = { schedule: makeSchedule(), proposals: [], log: [], lastDecision: "" };
   if (["clash", "loading"].includes(currentState)) mock.proposals = [makeClashProposal()];
   if (currentState === "question") mock.proposals = [{
     id: "demo-question", status: "question", text: "thoda late hoga", bookingId: null,
@@ -59,7 +59,7 @@ async function api(path, method = "GET", body) {
       });
       return { ...mock.schedule, role: currentRole, bookings };
     }
-    if (path === "/proposals") return { proposals: mock.proposals };
+    if (path === "/proposals") return { proposals: mock.proposals, log: mock.log };
     if (path === "/messages" && method === "POST") return makeMockProposal(body.text, currentRole === "vendor" ? currentVendor : $("vendor-select").value);
     const match = path.match(/^\/proposals\/([^/]+)\/(approve|reject)$/);
     if (match && method === "POST") return decideMock(match[1], match[2]);
@@ -111,6 +111,7 @@ function decideMock(id, action) {
   if (!proposal || !["new", "pending"].includes(proposal.status)) throw new Error("This change has already been decided.");
   proposal.status = action === "approve" ? "approved" : "rejected";
   mock.lastDecision = proposal.status;
+  mock.log.unshift({ at: new Date().toISOString(), who: "coordinator", decision: proposal.status, bookingId: proposal.bookingId, newArrival: proposal.newArrival });
   if (proposal.status === "approved") {
     const booking = mock.schedule.bookings.find((item) => item.id === proposal.bookingId);
     if (booking) booking.arrival = proposal.newArrival;
@@ -194,7 +195,7 @@ function proposalCard(proposal) {
   const event = eventForBooking(booking);
   const readyAt = minutes(proposal.newArrival) + Number(booking.setupMinutes || 0);
   const lateBy = event ? readyAt - minutes(event.start) : 0;
-  const card = el("article", undefined, "proposal-card");
+  const card = el("article", undefined, proposal.clashes?.length ? "proposal-card is-clash" : "proposal-card");
   const summary = el("div", undefined, "proposal-summary");
   const titleLine = el("div", undefined, "proposal-title-line");
   titleLine.append(el("strong", booking.title, "proposal-title"));
@@ -210,7 +211,7 @@ function proposalCard(proposal) {
     : (proposal.clashes || []).join(" · ") || "No schedule clash found.";
   summary.append(el("p", impactText, "impact-copy"));
   const details = el("div", undefined, "proposal-details");
-  details.hidden = true;
+  details.hidden = false;
   const source = el("p", undefined, "source-message");
   source.append(el("strong", "Original message"), document.createTextNode(`“${proposal.text || ""}”`));
   details.append(source);
@@ -244,9 +245,9 @@ function proposalCard(proposal) {
     }
     details.append(actions);
   }
-  const review = el("button", "Review change →", "review-link");
+  const review = el("button", "Close details ↑", "review-link");
   review.type = "button";
-  review.setAttribute("aria-expanded", "false");
+  review.setAttribute("aria-expanded", "true");
   review.onclick = () => {
     details.hidden = !details.hidden;
     review.setAttribute("aria-expanded", String(!details.hidden));
@@ -294,6 +295,11 @@ function renderSchedule(data) {
       cell.dataset.column = key;
       cell.dataset.label = { arrival: "Arrival", setup: "Setup", ready: "Ready by" }[key];
       cell.setAttribute("role", "cell");
+      const event = eventForBooking(booking);
+      if (key === "ready" && event && ready > minutes(event.start)) {
+        cell.classList.add("is-late");
+        cell.append(el("small", " Late"));
+      }
       row.append(cell);
     }
     if (coordinator) {
@@ -309,6 +315,33 @@ function renderSchedule(data) {
     return;
   }
   root.replaceChildren(header, ...rows);
+}
+
+const vendorLabel = (id) => id ? id[0].toUpperCase() + id.slice(1) : "Vendor";
+
+function renderLog(entries) {
+  const root = $("activity");
+  root.hidden = !entries.length;
+  root.replaceChildren(el("h3", "Activity"), ...entries.map((entry) => {
+    const title = bookingById(entry.bookingId)?.title || "Booking";
+    const at = new Date(entry.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+    const what = entry.decision === "approved" ? `moved to ${time(entry.newArrival)}` : "change rejected";
+    return el("p", `${at} · ${title}: ${what} by ${entry.who}`);
+  }));
+}
+
+function renderBriefing(data) {
+  const event = (data.events || [])[0];
+  const bookings = (data.bookings || []).slice().sort((a, b) => a.arrival.localeCompare(b.arrival));
+  if (!event || !bookings.length) { $("briefing").hidden = true; return; }
+  const late = bookings.filter((item) => minutes(item.arrival) + Number(item.setupMinutes || 0) > minutes(event.start));
+  const first = bookings[0];
+  $("briefing").hidden = false;
+  $("briefing").textContent = data.role === "vendor"
+    ? `Today: arrive by ${time(first.arrival)} for ${first.title}. ${event.title} starts at ${time(event.start)}.`
+    : `Today: first arrival ${time(first.arrival)} (${first.title}). ${event.title} starts at ${time(event.start)}. ` +
+      (late.length ? `Running late: ${late.map((item) => item.title).join(", ")}.` : "Everyone is on time.");
+  $("briefing").classList.toggle("is-late", late.length > 0);
 }
 
 function setRole(role) {
@@ -341,7 +374,7 @@ async function load() {
   const data = await run(() => api("/schedule"));
   if (!data) return;
   activeSchedule = data;
-  $("live-role").textContent = data.role === "vendor" ? "Vendor · Florist" : data.role[0].toUpperCase() + data.role.slice(1);
+  $("live-role").textContent = data.role === "vendor" ? `Vendor · ${vendorLabel(data.bookings[0]?.vendorId)}` : data.role[0].toUpperCase() + data.role.slice(1);
   $("live-role").hidden = DEMO;
   $("decision-section").hidden = data.role !== "coordinator";
   $("message-section").hidden = data.role === "relative" || (data.role === "vendor" && !DEMO && !ENABLE_DAY2_ROUTES);
@@ -359,20 +392,29 @@ async function load() {
     ? "Vendor view · Only your bookings are shown"
     : data.role === "relative"
       ? "Read-only view · Budgets are hidden"
-      : `Simulated extraction · Code checks timing · ${DEMO || ENABLE_DAY2_ROUTES ? "You approve changes" : "Approval routes not connected"}`;
+      : `${DEMO ? "Simulated extraction" : "AI reads the message"} · Code checks timing · You approve changes`;
+  $("footer-note").textContent = DEMO ? "Prototype · Changes reset when you reload." : "Prototype · Sample wedding with made-up data.";
 
   if (DEMO) {
     if (currentState !== "loading") $("result").replaceChildren();
     renderProposals(mock.proposals);
+    renderLog(mock.log);
   } else if (data.role === "coordinator" && ENABLE_DAY2_ROUTES) {
     const list = await run(() => api("/proposals"));
     if (!list) return;
-    renderProposals(list.proposals || []);
+    // Redraw only when something changed, so the 10 second refresh leaves open cards alone.
+    const snapshot = JSON.stringify([list, data.bookings]);
+    if (snapshot !== lastRendered) {
+      lastRendered = snapshot;
+      renderProposals(list.proposals || []);
+      renderLog(list.log || []);
+    }
   } else if (data.role === "coordinator") {
     $("pending-count").textContent = "0 pending";
     $("proposals").replaceChildren(emptyCard("Approvals are not connected yet", "Message and decision routes will appear here when they’re enabled."));
   }
   renderSchedule(data);
+  renderBriefing(data);
   if (DEMO && currentState === "error") showNotice("We couldn’t load the schedule. Check your connection and try again.", true);
 }
 
@@ -414,11 +456,13 @@ $("send").onclick = async () => {
     $("state-select").value = currentState;
     renderProposals(mock.proposals);
     $("result").replaceChildren();
+  } else if (activeSchedule.role === "vendor") {
+    $("result").replaceChildren(emptyCard("Sent to the coordinator", proposal.question || "They will confirm your new time."));
   } else {
-    $("result").replaceChildren(proposalCard(proposal));
+    $("result").replaceChildren();
   }
   input.value = "";
-  if (DEMO) load();
+  await load();
 };
 
 for (const link of document.querySelectorAll(".nav-link")) {

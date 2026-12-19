@@ -1,8 +1,13 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: ShaadiDesk Day 1 SAM stack (DynamoDB table, read-only schedule HTTP API, Cedar smoke Lambda).
+Description: ShaadiDesk Day 1 SAM stack (DynamoDB table, HTTP API, Cedar smoke Lambda).
 
 Parameters:
+  GeminiApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Optional. When set, messages are read by Gemini instead of Bedrock.
   WebOrigin:
     Type: String
     Default: http://localhost:8000
@@ -43,6 +48,7 @@ Resources:
           - !Ref WebOrigin
         AllowMethods:
           - GET
+          - POST
           - OPTIONS
         AllowHeaders:
           - content-type
@@ -58,6 +64,30 @@ Resources:
               responses:
                 "200":
                   description: Role-filtered wedding schedule
+          /messages:
+            post:
+              responses:
+                "200":
+                  description: One proposal
+          /proposals:
+            get:
+              responses:
+                "200":
+                  description: Proposals and decision log
+          "/proposals/{id}/approve":
+            post:
+              parameters:
+                - {name: id, in: path, required: true, schema: {type: string}}
+              responses:
+                "200":
+                  description: Approved
+          "/proposals/{id}/reject":
+            post:
+              parameters:
+                - {name: id, in: path, required: true, schema: {type: string}}
+              responses:
+                "200":
+                  description: Rejected
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -66,13 +96,22 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref Table
+          MODEL_ID: global.amazon.nova-2-lite-v1:0
+          GEMINI_API_KEY: !Ref GeminiApiKey
       Policies:
         - Statement:
             - Effect: Allow
               Action:
                 - dynamodb:GetItem
                 - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
               Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: "*"
       Events:
         Schedule:
           Type: HttpApi
@@ -80,6 +119,30 @@ Resources:
             ApiId: !Ref Http
             Method: GET
             Path: /schedule
+        Messages:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Method: POST
+            Path: /messages
+        Proposals:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Method: GET
+            Path: /proposals
+        Approve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Method: POST
+            Path: "/proposals/{id}/approve"
+        Reject:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Http
+            Method: POST
+            Path: "/proposals/{id}/reject"
 
   CedarSpikeFunction:
     Type: AWS::Serverless::Function

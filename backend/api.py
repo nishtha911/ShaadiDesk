@@ -97,7 +97,9 @@ def handler(event, context):
     if route == "GET /proposals":
         if not allowed(role, "viewProposals", vendor):
             return reply(403, {"error": "Coordinator only"})
-        return reply(200, {"proposals": [clean(p) for p in db.list_all("PROPOSAL")]})
+        log = sorted(db.list_all("LOG"), key=lambda entry: entry["at"], reverse=True)
+        return reply(200, {"proposals": [clean(p) for p in db.list_all("PROPOSAL")],
+                           "log": [clean(entry) for entry in log[:10]]})
     for decision, ending in (("approved", "/approve"), ("rejected", "/reject")):
         if route == "POST /proposals/{id}" + ending:
             return decide(role, vendor, event["pathParameters"]["id"], decision)
