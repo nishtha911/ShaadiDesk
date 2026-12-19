@@ -472,7 +472,15 @@ for (const link of document.querySelectorAll(".nav-link")) {
     $("breadcrumb-current").textContent = link.textContent.trim();
   });
 }
-window.addEventListener("hashchange", () => location.reload());
+// The private token lives in the address after "#", so in-page links must scroll without changing it.
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    document.querySelector(link.getAttribute("href")).scrollIntoView();
+  });
+}
+// Reload only when another private link is pasted into the same tab.
+window.addEventListener("hashchange", () => { if (location.hash.startsWith("#token=")) location.reload(); });
 
 applyDemoState();
 load();
