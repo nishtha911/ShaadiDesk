@@ -7,7 +7,7 @@
 | Code | Everything is on `feat/p2-api`: schedule, message flow, approval, activity log, new web design. |
 | AWS | **Not deployed since Day 1.** `GET /schedule` still answers `503`. |
 | Bedrock | **Blocked for the whole account:** `Operation not allowed` on every model tried, in Sydney and N. Virginia. |
-| Message reader | Soham's `reader.py` is merged. With `GEMINI_API_KEY` set it uses Gemini, so the flow works without Bedrock. Not yet tested after deploy. |
+| Message reader | Soham's `reader.py` is merged. With `GEMINI_API_KEY` set it uses Gemini, so the flow works without Bedrock. 20 of 20 test messages passed locally on 19 December (`gemini-3.5-flash-lite`; the prompt was tuned on this same set). Not yet tested on AWS. |
 | Website | Still pretend data until `API_URL` is set in `web/config.js`. |
 
 ## Order of work
