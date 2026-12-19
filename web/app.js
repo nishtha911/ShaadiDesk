@@ -426,7 +426,7 @@ $("state-select").addEventListener("change", (event) => {
 $("role-select").addEventListener("change", (event) => setRole(event.target.value));
 $("vendor-select").addEventListener("change", (event) => { currentVendor = event.target.value; });
 $("example-clash").onclick = () => {
-  $("message-input").value = "bhaiya 11 baje tak aayenge";
+  $("message-input").value = "phool wale bhaiya 11 baje tak aayenge";
   $("message-input").focus();
 };
 $("example-question").onclick = () => {

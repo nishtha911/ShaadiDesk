@@ -5,10 +5,10 @@
 | Piece | State |
 |---|---|
 | Code | Everything is on `feat/p2-api`: schedule, message flow, approval, activity log, new web design. |
-| AWS | **Not deployed since Day 1.** `GET /schedule` still answers `503`. |
+| AWS | Deployed on 19 December with direct commands: CloudFormation rejects the CLI sign-in token. Do not rely on `deploy.ps1`; one person changes AWS at a time. |
 | Bedrock | **Not available on a free account** (AWS Support, 19 December). We use Gemini only. |
 | Message reader | Soham's `reader.py` is merged. With `GEMINI_API_KEY` set it uses Gemini, so the flow works without Bedrock. 20 of 20 test messages passed locally on 19 December (`gemini-3.5-flash-lite`; the prompt was tuned on this same set). Not yet tested on AWS. |
-| Website | Still pretend data until `API_URL` is set in `web/config.js`. |
+| Website | Connected to the live API. |
 
 ## Order of work
 
