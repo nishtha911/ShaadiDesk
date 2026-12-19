@@ -4,7 +4,7 @@ The routes, Cedar rules, simple approval and IAM permissions are written on `fea
 
 ## 1. Deploy
 
-Start Docker Desktop. To use Gemini, have `GEMINI_API_KEY=...` in the `.env` file in the repo folder (never commit it), or set `$env:GEMINI_API_KEY`.
+Start Docker Desktop. The deploy needs `GEMINI_API_KEY=...` in the `.env` file in the repo folder (never commit it), or set `$env:GEMINI_API_KEY`.
 
 ```powershell
 git fetch
@@ -34,9 +34,9 @@ Errors show up here:
 sam logs --stack-name shaadi-desk --region ap-southeast-2 --tail
 ```
 
-## 2. Bedrock
+## 2. Model
 
-It is refused with `Operation not allowed`. Please open an AWS Support case, or check whether the account plan needs upgrading. Do not wait for it to deploy.
+AWS Support confirmed Bedrock is not available on a free account, so we use Gemini only.
 
 ## 3. Submission
 
