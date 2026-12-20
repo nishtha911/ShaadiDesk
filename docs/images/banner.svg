@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Shaadi Desk: know in seconds whether a late vendor breaks your wedding day">
+  <rect width="1200" height="320" rx="20" fill="#39263a"/>
+  <g fill="none" stroke="#d8bb7e" stroke-width="3" stroke-linecap="round">
+    <path d="M760 40 Q 850 170 960 118 Q 1070 170 1160 40"/>
+    <path d="M880 290 V180 a80 80 0 0 1 160 0 V290" opacity=".55"/>
+    <path d="M915 140 V205 M1005 140 V205" stroke-width="1.5"/>
+  </g>
+  <g fill="#c4664a">
+    <circle cx="778" cy="64" r="8"/><circle cx="804" cy="95" r="8"/><circle cx="835" cy="120" r="8"/><circle cx="868" cy="134" r="8"/>
+    <circle cx="903" cy="133" r="8"/><circle cx="936" cy="123" r="8"/><circle cx="960" cy="118" r="8"/><circle cx="984" cy="123" r="8"/>
+    <circle cx="1017" cy="133" r="8"/><circle cx="1052" cy="134" r="8"/><circle cx="1085" cy="120" r="8"/><circle cx="1116" cy="95" r="8"/><circle cx="1142" cy="64" r="8"/>
+  </g>
+  <g fill="#d8bb7e"><circle cx="915" cy="214" r="9"/><circle cx="1005" cy="214" r="9"/></g>
+  <text x="64" y="132" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif" font-size="76" font-weight="700">Shaadi Desk</text>
+  <text x="66" y="192" fill="#f5ecdc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27">A vendor says they are running late.</text>
+  <text x="66" y="230" fill="#f5ecdc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27">Know in seconds whether it breaks your wedding day.</text>
+  <text x="66" y="280" fill="#d8bb7e" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" letter-spacing="2">AWS WINTER HACKS 2026 · RAINS OF CASTAMERE</text>
+</svg>

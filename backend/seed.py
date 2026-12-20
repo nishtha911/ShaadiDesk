@@ -9,6 +9,7 @@ if len(sys.argv) != 2 or not sys.argv[1].startswith("http"):
     sys.exit("Usage: python backend/seed.py https://your-site-address")
 
 import db
+import sample
 
 SITE = sys.argv[1].rstrip("/")
 
@@ -16,20 +17,23 @@ for kind in ("PROPOSAL", "LOG"):
     for old in db.list_all(kind):
         db.table.delete_item(Key={"pk": old["pk"], "sk": old["sk"]})
 
-db.put("EVENT", {"id": "haldi", "title": "Haldi", "start": "2026-12-26T10:00"})
+# Old private links stop working: remove their tokens before making new ones.
+page = {}
+while True:
+    result = db.table.scan(**page)
+    for item in result["Items"]:
+        if item["pk"].startswith("TOKEN#"):
+            db.table.delete_item(Key={"pk": item["pk"], "sk": item["sk"]})
+    if "LastEvaluatedKey" not in result:
+        break
+    page = {"ExclusiveStartKey": result["LastEvaluatedKey"]}
 
-for vendor, title, arrival, setup, budget in [
-    ("florist", "Flowers for haldi", "09:00", 30, 15000),
-    ("caterer", "Breakfast and snacks", "08:00", 90, 40000),
-    ("photographer", "Photography", "09:30", 15, 25000),
-]:
-    db.put("BOOKING", {"id": f"{vendor}-haldi", "eventId": "haldi", "vendorId": vendor,
-                       "title": title, "arrival": f"2026-12-26T{arrival}",
-                       "setupMinutes": setup, "budget": budget})
+db.put("EVENT", sample.EVENT)
+for booking in sample.BOOKINGS:
+    db.put("BOOKING", booking)
 
 with open("links.txt", "w", encoding="utf-8") as links:
-    for name, role, vendor in [("coordinator", "coordinator", ""), ("relative", "relative", ""),
-                               ("florist", "vendor", "florist"), ("caterer", "vendor", "caterer")]:
+    for name, role, vendor in sample.PEOPLE:
         token = secrets.token_urlsafe(16)
         db.table.put_item(Item={"pk": f"TOKEN#{token}", "sk": "TOKEN",
                                 "role": role, "vendorId": vendor})
