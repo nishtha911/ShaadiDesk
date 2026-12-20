@@ -84,7 +84,50 @@
                 <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Haldi at 10:00 IST</span>
               </div>
             </div>
-            <img src="haldi-arch.svg" class="hero-art" alt="" aria-hidden="true">
+            <svg class="hero-art" viewBox="0 0 480 260" fill="none" aria-hidden="true">
+              <defs>
+                <clipPath id="arch-clip"><path d="M164 258V166c0-64 43-103 76-103s76 39 76 103v92H164Z"/></clipPath>
+                <pattern id="lattice" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <path d="M0 0V16M8 0V16" stroke="#D8BF94" stroke-width=".8" opacity=".55"/>
+                </pattern>
+                <g id="flower">
+                  <path d="M0-7c2.1 0 3.2 2.1 2.3 4 2.1-.9 4 .2 4 2.3s-1.9 3.2-4 2.3C3.2.5 2.1 2.6 0 2.6S-3.2.5-2.3-1.4c-2.1.9-4-.2-4-2.3s1.9-3.2 4-2.3C-3.2-4.9-2.1-7 0-7Z" fill="#A76549"/>
+                  <circle cy="-2.4" r="1.2" fill="#F7E5BF"/>
+                </g>
+              </defs>
+              <path d="M157 258v-92c0-68 47-112 83-112s83 44 83 112v92h-10v-92c0-62-41-102-73-102s-73 40-73 102v92h-10Z" fill="#E4CFAB" opacity=".65"/>
+              <path d="M164 258V166c0-64 43-103 76-103s76 39 76 103v92H164Z" fill="#F2E6D2"/>
+              <g clip-path="url(#arch-clip)">
+                <path d="M156 54h168v210H156z" fill="url(#lattice)"/>
+                <path d="m157 81 158 158m-158-32L283 258M178 64l158 158m-117-158 117 117M315 81 157 239m158-32L189 333m117-269L148 222" stroke="#D1B98F" stroke-width="1" opacity=".48"/>
+              </g>
+              <path d="M164 258V166c0-64 43-103 76-103s76 39 76 103v92" stroke="#D4B98B" stroke-width="2"/>
+              <g id="hero-garland">
+                <path d="M17 26c52 80 102 113 162 106 30-4 42-22 61-22s31 18 61 22c60 7 110-26 162-106" stroke="#C2A06B" stroke-width="3" stroke-linecap="round"/>
+                <g fill="#D1AE75">
+                  <circle cx="46" cy="63" r="3"/><circle cx="76" cy="91" r="3"/><circle cx="108" cy="112" r="3"/><circle cx="142" cy="126" r="3"/>
+                  <circle cx="178" cy="128" r="3"/><circle cx="211" cy="115" r="3"/><circle cx="240" cy="110" r="3"/><circle cx="269" cy="115" r="3"/>
+                  <circle cx="302" cy="128" r="3"/><circle cx="338" cy="126" r="3"/><circle cx="372" cy="112" r="3"/><circle cx="404" cy="91" r="3"/><circle cx="434" cy="63" r="3"/>
+                </g>
+                <g>
+                  <use href="#flower" x="19" y="28" width="24" height="24"/><use href="#flower" x="47" y="65" width="22" height="22"/>
+                  <use href="#flower" x="78" y="91" width="20" height="20"/><use href="#flower" x="111" y="111" width="22" height="22"/>
+                  <use href="#flower" x="145" y="124" width="23" height="23"/><use href="#flower" x="181" y="126" width="20" height="20"/>
+                  <use href="#flower" x="213" y="114" width="23" height="23"/><use href="#flower" x="240" y="108" width="20" height="20"/>
+                  <use href="#flower" x="266" y="114" width="23" height="23"/><use href="#flower" x="299" y="126" width="20" height="20"/>
+                  <use href="#flower" x="335" y="124" width="23" height="23"/><use href="#flower" x="369" y="110" width="22" height="22"/>
+                  <use href="#flower" x="402" y="90" width="20" height="20"/><use href="#flower" x="431" y="64" width="24" height="24"/>
+                </g>
+              </g>
+              <g id="hero-bell-left">
+                <path d="M196 136v47m0 0-6 10h12l-6-10Z" stroke="#A77C46" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="196" cy="184" r="5" fill="#C3A06A"/>
+              </g>
+              <g id="hero-bell-right">
+                <path d="M282 131v68m0 0-7 11h14l-7-11Z" stroke="#A77C46" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="282" cy="199" r="5" fill="#C3A06A"/>
+              </g>
+            </svg>
           </section>
 
           <div class="overview-grid">

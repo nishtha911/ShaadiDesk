@@ -725,3 +725,57 @@ async function consumeSharedPayload() {
 
 load().then(consumeSharedPayload);
 if (API_URL) setInterval(load, 10000);
+
+// Gentle pendulum sway on the hero garland and hanging bells as the mouse moves.
+(() => {
+  const hero = $("overview");
+  const garland = $("hero-garland");
+  const bellLeft = $("hero-bell-left");
+  const bellRight = $("hero-bell-right");
+  if (!hero || !garland || !bellLeft || !bellRight) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  let target = 0;
+  let lastX = null;
+  let raf = 0;
+  const s1 = { angle: 0, vel: 0 };
+  const s2 = { angle: 0, vel: 0 };
+  const s3 = { angle: 0, vel: 0 };
+
+  const step = (state, goal, stiffness, damping) => {
+    state.vel = (state.vel + (goal - state.angle) * stiffness) * damping;
+    state.angle += state.vel;
+  };
+
+  const tick = () => {
+    step(s1, target * 2.2, 0.08, 0.84);
+    step(s2, target * 6.5, 0.06, 0.9);
+    step(s3, target * 5.2, 0.05, 0.91);
+    target *= 0.92;
+
+    garland.setAttribute("transform", `rotate(${s1.angle.toFixed(2)} 240 26)`);
+    bellLeft.setAttribute("transform", `rotate(${s2.angle.toFixed(2)} 196 136)`);
+    bellRight.setAttribute("transform", `rotate(${s3.angle.toFixed(2)} 282 131)`);
+
+    const moving = Math.abs(target) > 0.01 || [s1, s2, s3].some((s) => Math.abs(s.angle) > 0.02 || Math.abs(s.vel) > 0.02);
+    if (moving) raf = requestAnimationFrame(tick);
+    else raf = 0;
+  };
+
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+  hero.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (lastX !== null) {
+      const dx = Math.max(-40, Math.min(40, e.clientX - lastX));
+      target = Math.max(-2.5, Math.min(2.5, target + dx * 0.08));
+      kick();
+    }
+    lastX = e.clientX;
+  });
+
+  hero.addEventListener("pointerleave", () => {
+    lastX = null;
+    kick();
+  });
+})();

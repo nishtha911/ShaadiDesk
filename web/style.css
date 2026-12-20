@@ -62,7 +62,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visi
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 25px; color: var(--plum); font-size: 14px; font-weight: 620; }
 .hero-meta span { display: inline-flex; align-items: center; gap: 9px; }
 .hero-meta svg { color: #745e47; }
-.hero-art { position: absolute; top: 12px; right: 10px; width: min(42%, 455px); height: calc(100% - 20px); object-fit: contain; object-position: right center; }
+.hero-art { position: absolute; top: 12px; right: 10px; width: min(42%, 455px); height: calc(100% - 20px); pointer-events: none; }
+#hero-garland, #hero-bell-left, #hero-bell-right { will-change: transform; }
 .overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 24px; margin-bottom: 24px; }
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 15px; background: var(--white); }
 .message-panel, .decision-panel { min-height: 326px; padding: 25px 29px 23px; }
