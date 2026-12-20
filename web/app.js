@@ -726,51 +726,41 @@ async function consumeSharedPayload() {
 load().then(consumeSharedPayload);
 if (API_URL) setInterval(load, 10000);
 
-// Gentle, calm pendulum sway on the two hanging bells (garland stays fixed).
+// Satisfying pendulum physics: sweeping the mouse across a bell nudges it in that exact direction.
 (() => {
   const hero = $("overview");
+  const art = hero?.querySelector(".hero-art");
   const bellLeft = $("hero-bell-left");
   const bellRight = $("hero-bell-right");
-  if (!hero || !bellLeft || !bellRight) return;
+  if (!hero || !art || !bellLeft || !bellRight) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  let rawGoal = 0;
-  let smoothGoal = 0;
-  let lastX = null;
+  const bells = [
+    { el: bellLeft, ax: 196, ay: 136, bx: 196, by: 175, angle: 0, vel: 0, freq: 28, damp: 2.4 },
+    { el: bellRight, ax: 282, ay: 131, bx: 282, by: 185, angle: 0, vel: 0, freq: 20, damp: 2.0 },
+  ];
+
+  let prevMx = null;
   let lastTime = 0;
   let raf = 0;
-
-  // Shorter left bell swings slightly quicker; longer right bell swings slower and softer.
-  const left = { angle: 0, vel: 0, freq: 14, damp: 3.4, scale: 3.5 };
-  const right = { angle: 0, vel: 0, freq: 9.5, damp: 2.8, scale: -4.2 };
-
-  const stepBell = (b, goal, dt) => {
-    const accel = (goal * b.scale - b.angle) * b.freq - b.vel * b.damp;
-    b.vel += accel * dt;
-    b.angle += b.vel * dt;
-  };
 
   const tick = (now) => {
     const dt = lastTime ? Math.min(0.032, (now - lastTime) / 1000) : 0.016;
     lastTime = now;
 
-    rawGoal *= Math.exp(-2.2 * dt);
-    smoothGoal += (rawGoal - smoothGoal) * (1 - Math.exp(-5 * dt));
+    let moving = false;
+    for (const b of bells) {
+      const accel = -b.freq * b.angle - b.damp * b.vel;
+      b.vel += accel * dt;
+      b.angle = Math.max(-14, Math.min(14, b.angle + b.vel * dt));
+      b.el.setAttribute("transform", `rotate(${b.angle.toFixed(3)} ${b.ax} ${b.ay})`);
+      if (Math.abs(b.angle) > 0.02 || Math.abs(b.vel) > 0.05) moving = true;
+    }
 
-    stepBell(left, smoothGoal, dt);
-    stepBell(right, smoothGoal, dt);
-
-    bellLeft.setAttribute("transform", `rotate(${left.angle.toFixed(3)} 196 136)`);
-    bellRight.setAttribute("transform", `rotate(${right.angle.toFixed(3)} 282 131)`);
-
-    const active = Math.abs(smoothGoal) > 0.005 ||
-      Math.abs(left.angle) > 0.01 || Math.abs(left.vel) > 0.01 ||
-      Math.abs(right.angle) > 0.01 || Math.abs(right.vel) > 0.01;
-    if (active) {
+    if (moving) {
       raf = requestAnimationFrame(tick);
     } else {
-      bellLeft.removeAttribute("transform");
-      bellRight.removeAttribute("transform");
+      for (const b of bells) b.el.removeAttribute("transform");
       raf = 0;
       lastTime = 0;
     }
@@ -780,16 +770,26 @@ if (API_URL) setInterval(load, 10000);
 
   hero.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
-    if (lastX !== null) {
-      const dx = Math.max(-24, Math.min(24, e.clientX - lastX));
-      rawGoal = Math.max(-1, Math.min(1, rawGoal + dx * 0.025));
-      kick();
+    const rect = art.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const mx = ((e.clientX - rect.left) / rect.width) * 480;
+    const my = ((e.clientY - rect.top) / rect.height) * 260;
+
+    if (prevMx !== null) {
+      const dx = Math.max(-18, Math.min(18, mx - prevMx));
+      for (const b of bells) {
+        const dist = Math.hypot(mx - b.bx, my - b.by);
+        const weight = 0.12 + 0.88 * Math.exp(-(dist * dist) / (2 * 85 * 85));
+        // Negative SVG rotation swings the hanging bell to the right (+x).
+        b.vel = Math.max(-55, Math.min(55, b.vel - dx * weight * 1.45));
+      }
+      if (Math.abs(dx) > 0.05) kick();
     }
-    lastX = e.clientX;
+    prevMx = mx;
   });
 
   hero.addEventListener("pointerleave", () => {
-    lastX = null;
+    prevMx = null;
     kick();
   });
 })();
