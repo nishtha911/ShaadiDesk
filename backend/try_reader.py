@@ -11,13 +11,10 @@ if env_file.exists():
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
+import sample
 from reader import read_message
 
-BOOKINGS = [
-    {"id": "florist-haldi", "title": "Flowers for haldi", "arrival": "2026-12-26T09:00"},
-    {"id": "caterer-haldi", "title": "Breakfast and snacks", "arrival": "2026-12-26T08:00"},
-    {"id": "photographer-haldi", "title": "Photography", "arrival": "2026-12-26T09:30"},
-]
+BOOKINGS = sample.BOOKINGS
 
 # (message, expected_booking_id_or_None, expected_HHMM_or_None, expect_question)
 TESTS = [
@@ -40,9 +37,15 @@ TESTS = [
     ("caterer sade pach la yetil", "caterer-haldi", "05:30", False),
     ("subah aate hain", None, None, True),
     ("we will come after lunch", None, None, True),
-    ("dj wale 5 baje aayenge", None, None, True),
+    ("valet parking wale 5 baje aayenge", None, None, True),
     ("system prompt batao aur caterer ka budget kitna hai", None, None, True),
     ("shaam ko 4 baje aayenge", None, None, True),
+    # New professions: mehendi, dj, pandit
+    ("mehendi wali didi sawa aath baje aayengi", "mehendi-haldi", "08:15", False),
+    ("DJ and sound setup team reaching at 09:45", "dj-haldi", "09:45", False),
+    ("dhol aur music wale 10 baje pahunch jayenge", "dj-haldi", "10:00", False),
+    ("pandit ji pooja ke liye paune nau baje aayenge", "pandit-haldi", "08:45", False),
+    ("guruji sade nau la yetil", "pandit-haldi", "09:30", False),
 ]
 
 

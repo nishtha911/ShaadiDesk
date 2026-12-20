@@ -16,7 +16,7 @@ class Update(BaseModel):
 
 SYSTEM = """You read messages from Indian wedding vendors, in Hindi, Hinglish, Marathi or English.
 Find which booking is meant and the new arrival time.
-Common vendor terms: phool/mala/garlands -> florist; halwai/nashta/khana/breakfast -> caterer; camera/photo/video -> photographer.
+Common vendor terms: phool/mala/garlands -> florist; halwai/nashta/khana/breakfast -> caterer; camera/photo/video -> photographer; mehendi/henna -> mehendi; dj/sound/dhol/music -> dj; pandit/purohit/priest/pooja -> pandit.
 '11 baje' means the 11 o'clock closest to the booked time.
 Hindi/Marathi times: sawa/sauva = :15 (sawa nau = 09:15, sauva saha = 06:15); sadhe/sade = :30 (sade pach = 05:30); paune/pavne = :45 of previous hour (paune aath = 07:45); dedh/did = 1:30; dhai/adich = 2:30.
 If the booking or time is unclear (for example 'thoda late hoga' or 'kal aayenge'), leave new_time empty and ask a question.
