@@ -429,7 +429,7 @@ async function load() {
     : data.role === "relative"
       ? "Read-only view · Budgets are hidden"
       : `${DEMO ? "Simulated extraction" : "AI reads the message"} · Code checks timing · You approve changes`;
-  $("footer-note").textContent = DEMO ? "Prototype · Changes reset when you reload." : "Prototype · Sample wedding with made-up data.";
+  $("footer-note").textContent = DEMO ? "Prototype · Changes reset when you reload." : "";
 
   if (DEMO) {
     if (currentState !== "loading") $("result").replaceChildren();

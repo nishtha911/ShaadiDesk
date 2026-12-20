@@ -102,7 +102,7 @@ Set-Content .env "GEMINI_API_KEY=your-key-here"
 .venv\Scripts\python scripts\run_local.py
 ```
 
-It prints four private links, one per role. Open the coordinator one and press **Play and check a sample**.
+It prints eight private links (coordinator, relative, and six vendors: florist, caterer, photographer, mehendi, dj, pandit). Open the coordinator one and press **Play and check a sample**.
 
 On macOS or Linux use `python3.11`, `.venv/bin/pip` and `.venv/bin/python`.
 
@@ -117,7 +117,7 @@ You also need the AWS CLI and SAM CLI (signed in) and Docker running.
 
 ### Private links
 
-There are no accounts or passwords. `seed.py` makes a long random token for each role, stores it in DynamoDB and writes the four links to `links.txt`, which Git ignores. Anyone holding a link can act as that person, so none are published here. **Running `seed.py` again cancels the old links** and resets the sample data.
+There are no accounts or passwords. `seed.py` makes a long random token for each person, stores it in DynamoDB and writes the eight links (coordinator, relative, and six vendors) to `links.txt`, which Git ignores. Anyone holding a link can act as that person, so none are published here. **Running `seed.py` again cancels the old links** and resets the sample data.
 
 ## Project layout
 
@@ -136,14 +136,19 @@ Select any vendor message in WhatsApp Web, right-click, and choose **Send to Sha
 - **Chrome (`extensions/chrome`):** Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `extensions/chrome`.
 - **Firefox (`extensions/firefox`):** Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `extensions/firefox/manifest.json`.
 
+## Mobile app (PWA)
+
+Shaadi Desk can be installed on Android or iPhone as a Progressive Web App, with Android **Share** support for WhatsApp voice notes:
+
+1. Open your deployed `coordinator` or `vendor` private link (`https://your-site/#token=...`) in Chrome (Android) or Safari (iPhone) once so your private token is saved locally.
+2. Tap **Add to Home Screen** (or **Install app**) to install Shaadi Desk.
+3. **Send from WhatsApp (Android):** Long-press a voice note in WhatsApp → tap **⋮ → Share → Shaadi Desk** to send it straight to the app. For text messages, tap **Copy** in WhatsApp and use **Paste** inside Shaadi Desk.
+
 ## Limits
 
-This is a four-day prototype.
-
-- It holds one sample wedding with made-up data. There is no screen yet for adding your own.
-- WhatsApp messages are pasted or uploaded by hand; it is not connected to WhatsApp.
-- Messages and voice notes are sent to Google to be read. Use made-up names and numbers.
-- We tested the reader on 20 sample messages and tuned it on the same set, so its real accuracy is unknown.
+- It holds one sample wedding with six vendor bookings (florist, caterer, photographer, mehendi, dj, pandit). There is no screen yet for adding your own.
+- WhatsApp messages and voice notes are pasted, uploaded, or sent via the browser extension / mobile Share sheet; Shaadi Desk is not connected to the WhatsApp API.
+- Messages and voice notes are sent to Google Gemini (or AWS Bedrock when no Gemini key is set) to be read. Use made-up names and numbers.
 - The sample voice note is computer generated.
 
 ## Libraries and licences
