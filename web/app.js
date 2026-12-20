@@ -1,4 +1,6 @@
-const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+const hashToken = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+if (hashToken) localStorage.setItem("shaadidesk_token", hashToken);
+const token = hashToken || localStorage.getItem("shaadidesk_token") || "";
 const $ = (id) => document.getElementById(id);
 const DEMO = !API_URL;
 
@@ -687,5 +689,39 @@ window.addEventListener("message", (event) => {
 });
 
 applyDemoState();
-load();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+async function consumeSharedPayload() {
+  if (!new URLSearchParams(location.search).has("shared")) return;
+  history.replaceState(null, "", location.pathname + location.hash);
+  if ($("message-section").hidden || $("send").disabled) return;
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("shaadi-desk-share", 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("pending")) req.result.createObjectStore("pending");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const payload = await new Promise((resolve, reject) => {
+      const tx = db.transaction("pending", "readwrite");
+      const store = tx.objectStore("pending");
+      const getReq = store.get("latest");
+      getReq.onsuccess = () => {
+        store.delete("latest");
+        resolve(getReq.result);
+      };
+      getReq.onerror = () => reject(getReq.error);
+    });
+    if (!payload) return;
+    if (payload.audio && !DEMO) await sendVoice(payload.audio);
+    else if (payload.text) await submitText(payload.text.slice(0, 500));
+  } catch {}
+}
+
+load().then(consumeSharedPayload);
 if (API_URL) setInterval(load, 10000);
