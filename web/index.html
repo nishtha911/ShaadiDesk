@@ -101,8 +101,13 @@
               </div>
               <label for="message-input" class="sr-only">Vendor message</label>
               <textarea id="message-input" maxlength="500" rows="4" placeholder="e.g. phool wale bhaiya 11 baje tak aayenge"></textarea>
+              <div class="voice-row" id="voice-row">
+                <label class="voice-button" id="voice-label" for="voice-input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Upload a voice note</label>
+                <input id="voice-input" type="file" accept="audio/*,.ogg,.opus,.m4a" class="sr-only">
+                <button id="voice-sample" type="button">Play and check a sample</button>
+              </div>
               <div class="message-actions">
-                <div class="examples"><span>Try:</span><button id="example-clash" type="button">Florist delay</button><button id="example-question" type="button">Unclear message</button></div>
+                <div class="examples"><span>Try:</span><button id="example-clash" type="button">Florist delay</button><button id="example-question" type="button">Unclear message</button><button id="example-pushy" type="button">Pushy message</button></div>
                 <button id="send" type="button" class="button button-primary"><span>Check timing</span><span aria-hidden="true">→</span></button>
               </div>
               <div id="result" class="message-result" aria-live="polite"></div>
@@ -114,6 +119,7 @@
                 <div><h2 id="decision-title">Awaiting a decision</h2><p>The schedule changes only when you approve.</p></div>
                 <span id="pending-count" class="pending-count">1 pending</span>
               </div>
+              <div id="followup" class="followup"></div>
               <div id="proposals" class="proposal-list"></div>
               <div id="activity" class="activity" hidden></div>
             </section>

@@ -235,3 +235,22 @@ textarea::placeholder { color: #857982; }
 .activity { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; color: var(--body); }
 .activity h3 { margin: 0 0 6px; font-size: 13px; color: var(--plum); }
 .activity p { margin: 3px 0; }
+
+/* Voice notes, Cedar box and WhatsApp replies */
+.voice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.voice-row[hidden] { display: none; }
+.voice-button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border-radius: 7px; background: var(--plum); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+.voice-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.voice-row:focus-within .voice-button { outline: 3px solid var(--gold); outline-offset: 2px; }
+.voice-row button { padding: 0; border: 0; background: none; color: var(--plum); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.voice-row button:disabled, #voice-input:disabled + button { cursor: wait; opacity: .6; }
+.reply-box p { margin: 0; }
+.reply-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.whatsapp-button { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 5px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.guard-box { padding: 10px 12px; border: 1px solid #c9dbd1; border-left: 4px solid var(--green); border-radius: 6px; background: var(--green-wash); color: var(--body); font-size: 13px; }
+.guard-box strong { display: block; color: var(--green); }
+.guard-box p { margin: 4px 0 6px; }
+.guard-box summary { cursor: pointer; color: var(--plum); font-size: 12px; }
+.guard-box pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 5px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+.question-card .reply-box { margin-top: 9px; }
+.followup:not(:empty) { margin-bottom: 12px; }
