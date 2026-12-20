@@ -122,11 +122,19 @@ There are no accounts or passwords. `seed.py` makes a long random token for each
 ## Project layout
 
 ```text
-backend/    API, message reader, voice notes, clash check, Cedar policies
-web/        The website (plain HTML, CSS and JavaScript)
-scripts/    deploy.ps1 and run_local.py
-docs/       Plans and handover notes
+backend/     API, message reader, voice notes, clash check, Cedar policies
+web/         The website (plain HTML, CSS and JavaScript)
+extensions/  Chrome (MV3) and Firefox (MV2) right-click extensions for WhatsApp Web
+scripts/     deploy.ps1 and run_local.py
+docs/        Plans and handover notes
 ```
+
+## Browser extension (optional)
+
+Select any vendor message in WhatsApp Web, right-click, and choose **Send to ShaadiDesk** to send the text directly to your already-open ShaadiDesk tab (no tokens stored in the extension; no WhatsApp DOM scraping).
+
+- **Chrome (`extensions/chrome`):** Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `extensions/chrome`.
+- **Firefox (`extensions/firefox`):** Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select `extensions/firefox/manifest.json`.
 
 ## Limits
 

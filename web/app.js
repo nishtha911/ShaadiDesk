@@ -677,6 +677,15 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
 // Reload only when another private link is pasted into the same tab.
 window.addEventListener("hashchange", () => { if (location.hash.startsWith("#token=")) location.reload(); });
 
+// Accept selected text handed over from the Send to ShaadiDesk browser extension.
+window.addEventListener("message", (event) => {
+  if (event.source !== window || event.origin !== location.origin) return;
+  if (event.data?.type !== "shaadidesk:incoming") return;
+  if ($("message-section").hidden || $("send").disabled) return;
+  const text = String(event.data.text || "").trim().slice(0, 500);
+  if (text) submitText(text);
+});
+
 applyDemoState();
 load();
 if (API_URL) setInterval(load, 10000);
