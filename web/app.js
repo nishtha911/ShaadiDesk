@@ -474,7 +474,7 @@ $("example-question").onclick = () => {
 const MAX_VOICE_BYTES = 3_000_000;
 
 async function sendMessage(body) {
-  const controls = [$("send"), $("voice-input"), $("voice-sample")];
+  const controls = [$("send"), $("paste-check"), $("voice-input"), $("voice-record"), $("voice-sample")];
   controls.forEach((control) => { control.disabled = true; });
   $("followup").replaceChildren();
   $("result").replaceChildren(loadingNode(body.audio ? "Listening to the voice note…" : "Reading message…"));
@@ -514,15 +514,31 @@ async function sendVoice(file) {
   await sendMessage({ audio });
 }
 
-$("send").onclick = async () => {
+async function submitText(rawText) {
   const input = $("message-input");
-  const text = input.value.trim();
+  const text = (rawText ?? input.value).trim();
   if (!text) { input.focus(); showNotice("Paste a vendor message to check its timing.", true); return; }
   if (!DEMO && !ENABLE_DAY2_ROUTES) {
     showNotice("Message checking isn’t connected yet. The live schedule is available while the message routes are being built.");
     return;
   }
+  input.value = text;
   if (await sendMessage({ text })) input.value = "";
+}
+
+$("send").onclick = () => submitText();
+$("paste-check").onclick = async () => {
+  if (!navigator.clipboard?.readText) {
+    showNotice("Clipboard access is blocked here — press Ctrl+V anywhere on the page.", true);
+    return;
+  }
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!text) { showNotice("Your clipboard is empty. Copy a WhatsApp message first.", true); return; }
+    await submitText(text);
+  } catch {
+    showNotice("Clipboard permission denied — press Ctrl+V anywhere on the page instead.", true);
+  }
 };
 $("voice-input").onchange = async () => {
   const file = $("voice-input").files[0];
@@ -538,6 +554,111 @@ $("voice-sample").onclick = async () => {
   });
   if (file) await sendVoice(file);
 };
+
+// Mic recording -> 16 kHz mono WAV so the deployed Lambda voice reader accepts it directly.
+function encodeWav(chunks, sampleRate) {
+  const length = chunks.reduce((sum, c) => sum + c.length, 0);
+  const ratio = sampleRate / 16000;
+  const outLength = Math.max(1, Math.floor(length / ratio));
+  const buffer = new ArrayBuffer(44 + outLength * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, s) => [...s].forEach((ch, i) => view.setUint8(offset + i, ch.charCodeAt(0)));
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + outLength * 2, true);
+  writeStr(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 16000, true);
+  view.setUint32(28, 32000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, outLength * 2, true);
+  const merged = new Float32Array(length);
+  let pos = 0;
+  for (const c of chunks) { merged.set(c, pos); pos += c.length; }
+  for (let i = 0; i < outLength; i++) {
+    const sample = Math.max(-1, Math.min(1, merged[Math.floor(i * ratio)] || 0));
+    view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+let activeRec = null;
+async function stopRecording() {
+  if (!activeRec) return;
+  const rec = activeRec;
+  activeRec = null;
+  clearInterval(rec.timer);
+  rec.processor.disconnect();
+  rec.source.disconnect();
+  rec.stream.getTracks().forEach((t) => t.stop());
+  const sampleRate = rec.ctx.sampleRate;
+  rec.ctx.close().catch(() => {});
+  $("voice-record").classList.remove("recording");
+  $("voice-record").querySelector("span").textContent = "Record voice";
+  if (rec.chunks.length) await sendVoice(encodeWav(rec.chunks, sampleRate));
+}
+
+$("voice-record").onclick = async () => {
+  if (activeRec) { await stopRecording(); return; }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showNotice("Microphone recording is not supported in this browser.", true);
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = ctx.createMediaStreamSource(stream);
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    processor.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    source.connect(processor);
+    processor.connect(ctx.destination);
+    let secs = 0;
+    const btn = $("voice-record");
+    btn.classList.add("recording");
+    btn.querySelector("span").textContent = "Stop (0:00)";
+    const timer = setInterval(() => {
+      secs += 1;
+      btn.querySelector("span").textContent = `Stop (0:${String(secs).padStart(2, "0")})`;
+      if (secs >= 30) stopRecording();
+    }, 1000);
+    activeRec = { stream, ctx, source, processor, chunks, timer };
+  } catch {
+    showNotice("Microphone permission denied.", true);
+  }
+};
+
+// Global Ctrl+V paste (skip when typing/pasting inside the textarea itself).
+document.addEventListener("paste", (event) => {
+  if ($("message-section").hidden || $("send").disabled) return;
+  if (event.target === $("message-input")) return;
+  const file = [...(event.clipboardData?.files || [])].find((f) => f.type.startsWith("audio/"));
+  if (file && !DEMO) { event.preventDefault(); sendVoice(file); return; }
+  const text = event.clipboardData?.getData("text")?.trim();
+  if (text) { event.preventDefault(); submitText(text); }
+});
+
+// Page-wide drag-and-drop for downloaded WhatsApp voice notes.
+const isAudioFile = (f) => f && (f.type.startsWith("audio/") || /\.(ogg|opus|m4a|mp3|wav|webm)$/i.test(f.name));
+document.addEventListener("dragover", (event) => {
+  if ($("message-section").hidden || DEMO) return;
+  if ([...(event.dataTransfer?.types || [])].includes("Files")) {
+    event.preventDefault();
+    $("message-section").classList.add("drag-over");
+  }
+});
+document.addEventListener("dragleave", (event) => {
+  if (event.relatedTarget === null) $("message-section").classList.remove("drag-over");
+});
+document.addEventListener("drop", (event) => {
+  $("message-section").classList.remove("drag-over");
+  if ($("message-section").hidden || DEMO) return;
+  const file = [...(event.dataTransfer?.files || [])].find(isAudioFile);
+  if (file) { event.preventDefault(); sendVoice(file); }
+});
 
 for (const link of document.querySelectorAll(".nav-link")) {
   link.addEventListener("click", () => {

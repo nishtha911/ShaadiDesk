@@ -244,6 +244,11 @@ textarea::placeholder { color: #857982; }
 .voice-row:focus-within .voice-button { outline: 3px solid var(--gold); outline-offset: 2px; }
 .voice-row button { padding: 0; border: 0; background: none; color: var(--plum); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .voice-row button:disabled, #voice-input:disabled + button { cursor: wait; opacity: .6; }
+.voice-row button.voice-record { padding: 0 16px; background: var(--plum); color: #fff; text-decoration: none; font-size: 14px; }
+.voice-row button.voice-record.recording { background: var(--red, #b42318); }
+.submit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.button-secondary { background: #fff; color: var(--plum); border: 1.5px solid var(--plum); }
+.message-panel.drag-over { outline: 2px dashed var(--gold, #b7791f); outline-offset: -4px; }
 .reply-box p { margin: 0; }
 .reply-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .whatsapp-button { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 5px; background: var(--green); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }

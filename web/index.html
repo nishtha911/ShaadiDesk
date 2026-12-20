@@ -97,18 +97,25 @@
                   <option value="florist">Florist</option>
                   <option value="caterer">Caterer</option>
                   <option value="photographer">Photographer</option>
+                  <option value="mehendi">Mehendi</option>
+                  <option value="dj">DJ</option>
+                  <option value="pandit">Pandit</option>
                 </select>
               </div>
               <label for="message-input" class="sr-only">Vendor message</label>
-              <textarea id="message-input" maxlength="500" rows="4" placeholder="e.g. phool wale bhaiya 11 baje tak aayenge"></textarea>
+              <textarea id="message-input" maxlength="500" rows="4" placeholder="e.g. phool wale bhaiya 11 baje tak aayenge — or Ctrl+V / drop a voice note anywhere"></textarea>
               <div class="voice-row" id="voice-row">
-                <label class="voice-button" id="voice-label" for="voice-input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Upload a voice note</label>
+                <button id="voice-record" type="button" class="voice-button voice-record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Record voice</span></button>
+                <label class="voice-button" id="voice-label" for="voice-input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Upload voice note</label>
                 <input id="voice-input" type="file" accept="audio/*,.ogg,.opus,.m4a" class="sr-only">
                 <button id="voice-sample" type="button">Play and check a sample</button>
               </div>
               <div class="message-actions">
                 <div class="examples"><span>Try:</span><button id="example-clash" type="button">Florist delay</button><button id="example-question" type="button">Unclear message</button><button id="example-pushy" type="button">Pushy message</button></div>
-                <button id="send" type="button" class="button button-primary"><span>Check timing</span><span aria-hidden="true">→</span></button>
+                <div class="submit-actions">
+                  <button id="paste-check" type="button" class="button button-secondary">Paste &amp; check</button>
+                  <button id="send" type="button" class="button button-primary"><span>Check timing</span><span aria-hidden="true">→</span></button>
+                </div>
               </div>
               <div id="result" class="message-result" aria-live="polite"></div>
             </section>

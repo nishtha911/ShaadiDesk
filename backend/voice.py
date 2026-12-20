@@ -24,6 +24,8 @@ def audio_type(data):
         return "audio/flac"
     if data[:2] in (b"\xff\xf1", b"\xff\xf9"):
         return "audio/aac"
+    if data[:4] == b"\x1a\x45\xdf\xa3":  # browser MediaRecorder (.webm)
+        return "audio/webm"
     return None
 
 
