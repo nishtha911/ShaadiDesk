@@ -87,7 +87,7 @@ flowchart LR
 | AWS SAM | Infrastructure as code ([template.yaml](template.yaml)) |
 | Google Gemini | Reads messages and transcribes voice notes |
 
-We planned to use Amazon Bedrock, but it was not available on our free account, so Gemini reads the messages. The code still uses Bedrock when no Gemini key is set.
+We planned to use Amazon Bedrock, but it was not available on our free account, so Gemini reads the messages. The code still uses Bedrock when no Gemini key is set. We also replaced the planned Step Functions approval workflow with a stored `pending` status in DynamoDB and direct `approve`/`reject` calls gated by Cedar (`backend/approvals.py`).
 
 ## Run it on your computer
 
@@ -138,6 +138,14 @@ This is a four-day prototype.
 - We tested the reader on 20 sample messages and tuned it on the same set, so its real accuracy is unknown.
 - The sample voice note is computer generated.
 
+## Libraries and licences
+
+- [`strands-agents`](https://github.com/strands-agents/sdk-python) — Apache-2.0
+- [`cedarpy`](https://github.com/k9securityio/cedar-py) — Apache-2.0
+- [`google-genai`](https://github.com/googleapis/python-genai) — Apache-2.0
+- [`boto3`](https://github.com/boto/boto3) — Apache-2.0
+- [`pydantic`](https://github.com/pydantic/pydantic) — MIT
+
 ## AI tools used
 
-Google Gemini inside the product. Claude Code and OpenAI Codex helped us write and design it.
+Google Gemini inside the product. Claude Code, OpenAI Codex and Antigravity helped us write and design it.
