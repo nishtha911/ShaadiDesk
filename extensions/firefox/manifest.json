@@ -1,0 +1,25 @@
+{
+  "manifest_version": 2,
+  "name": "Send to ShaadiDesk",
+  "version": "0.1",
+  "description": "Send selected WhatsApp Web text to your open ShaadiDesk tab.",
+  "permissions": [
+    "contextMenus",
+    "tabs",
+    "https://shaadi-desk.amplify.app/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_title": "Send to ShaadiDesk"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "send-to-shaadidesk@shaadidesk.local",
+      "strict_min_version": "109.0"
+    }
+  }
+}
