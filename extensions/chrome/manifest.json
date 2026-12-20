@@ -6,7 +6,8 @@
   "permissions": ["contextMenus", "scripting"],
   "host_permissions": [
     "https://shaadi-desk.amplify.app/*",
-    "http://localhost/*"
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js"

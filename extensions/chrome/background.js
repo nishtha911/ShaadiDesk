@@ -1,6 +1,7 @@
 const SITES = [
   "https://shaadi-desk.amplify.app/*",
   "http://localhost:*/*",
+  "http://127.0.0.1/*",
 ];
 
 chrome.runtime.onInstalled.addListener(() => {

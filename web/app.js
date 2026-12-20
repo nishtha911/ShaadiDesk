@@ -111,6 +111,11 @@ function makeMockProposal(text, vendorId) {
 
 function decideMock(id, action) {
   const proposal = mock.proposals.find((item) => item.id === id);
+  if (proposal?.status === "question" && action === "reject") {
+    mock.proposals = [];
+    currentState = "empty";
+    return { ok: true };
+  }
   if (!proposal || !["new", "pending"].includes(proposal.status)) throw new Error("This change has already been decided.");
   proposal.status = action === "approve" ? "approved" : "rejected";
   mock.lastDecision = proposal.status;
@@ -234,6 +239,20 @@ function proposalCard(proposal) {
     card.append(el("p", `${sourceLabel(proposal)}: “${proposal.text || ""}”`));
     card.append(el("p", proposal.question || "What time should we expect you?", "question-prompt"));
     if (proposal.replyDraft) card.append(replyBox(proposal.replyDraft, "Ask the vendor"));
+    if (DEMO || ENABLE_DAY2_ROUTES) {
+      const actions = el("div", undefined, "proposal-actions");
+      const dismiss = el("button", "Dismiss", "decision-button");
+      dismiss.type = "button";
+      dismiss.onclick = async () => {
+        dismiss.disabled = true;
+        // Rejecting a question changes no booking; it only clears the card.
+        const result = await run(() => api(`/proposals/${proposal.id}/reject`, "POST"));
+        if (!result) { dismiss.disabled = false; return; }
+        await load();
+      };
+      actions.append(dismiss);
+      card.append(actions);
+    }
     return card;
   }
 
@@ -315,7 +334,7 @@ function renderSchedule(data) {
   const rows = (data.bookings || []).slice().sort((a, b) => a.arrival.localeCompare(b.arrival)).map((booking) => {
     const row = el("div", undefined, "schedule-row");
     row.setAttribute("role", "row");
-    const vendorName = { florist: "Florist", caterer: "Caterer", photographer: "Photographer" }[booking.vendorId] || "Vendor";
+    const vendorName = vendorLabel(booking.vendorId);
     const name = el("div", undefined, "booking-name schedule-cell");
     name.setAttribute("role", "cell");
     name.append(el("strong", booking.title));
@@ -351,7 +370,7 @@ function renderSchedule(data) {
   root.replaceChildren(header, ...rows);
 }
 
-const vendorLabel = (id) => id ? id[0].toUpperCase() + id.slice(1) : "Vendor";
+const vendorLabel = (id) => id === "dj" ? "DJ" : id ? id[0].toUpperCase() + id.slice(1) : "Vendor";
 
 function renderLog(entries) {
   const root = $("activity");
@@ -522,6 +541,10 @@ async function submitText(rawText) {
   if (!text) { input.focus(); showNotice("Paste a vendor message to check its timing.", true); return; }
   if (!DEMO && !ENABLE_DAY2_ROUTES) {
     showNotice("Message checking isn’t connected yet. The live schedule is available while the message routes are being built.");
+    return;
+  }
+  if (text.includes("#token=")) {
+    showNotice("That looks like a private link, so it was not sent. Copy the vendor’s message instead.", true);
     return;
   }
   input.value = text;

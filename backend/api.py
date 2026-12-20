@@ -4,6 +4,7 @@ GET /schedule is ready. The other routes also need reader.py (P3) and
 approvals.py (P4), so those are imported only when a route uses them.
 """
 import base64
+import datetime
 import json
 import logging
 import uuid
@@ -87,6 +88,7 @@ def new_message(role, vendor, event):
                                  for b in bookings])
 
     proposal = {"id": uuid.uuid4().hex[:8], "status": "question", "text": text,
+                "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "source": "voice" if audio else "text",
                 "bookingId": None, "oldArrival": None, "newArrival": None, "clashes": [],
                 "question": result["question"], "replyDraft": result["replyDraft"]}
@@ -101,6 +103,10 @@ def new_message(role, vendor, event):
     db.put("PROPOSAL", proposal)
     if proposal["status"] == "new":
         approvals.start(proposal["id"])
+        # A newer time for the same booking replaces any that is still waiting.
+        for older in db.list_all("PROPOSAL"):
+            if older["id"] != proposal["id"] and older.get("bookingId") == booking["id"]:
+                db.set_status(older["id"], "pending", "superseded")
     return reply(200, proposal)
 
 
@@ -134,7 +140,8 @@ def handler(event, context):
         if not allowed(role, "viewProposals", vendor):
             return reply(403, {"error": "Coordinator only"})
         log = sorted(db.list_all("LOG"), key=lambda entry: entry["at"], reverse=True)
-        return reply(200, {"proposals": [clean(p) for p in db.list_all("PROPOSAL")],
+        proposals = sorted(db.list_all("PROPOSAL"), key=lambda p: p.get("at", ""), reverse=True)
+        return reply(200, {"proposals": [clean(p) for p in proposals],
                            "log": [clean(entry) for entry in log[:10]]})
     for decision, ending in (("approved", "/approve"), ("rejected", "/reject")):
         if route == "POST /proposals/{id}" + ending:

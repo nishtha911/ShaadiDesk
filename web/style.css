@@ -259,4 +259,5 @@ textarea::placeholder { color: #857982; }
 .guard-box summary { cursor: pointer; color: var(--plum); font-size: 12px; }
 .guard-box pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 5px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
 .question-card .reply-box { margin-top: 9px; }
+.question-card .proposal-actions { margin-top: 9px; }
 .followup:not(:empty) { margin-bottom: 12px; }

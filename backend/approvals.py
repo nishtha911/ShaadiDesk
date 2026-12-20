@@ -11,6 +11,8 @@ def start(proposal_id):
 
 def decide(proposal, decision, who):
     """Return False if the proposal was already decided."""
+    if proposal["status"] == "question":  # nothing to approve; it can only be dismissed
+        return decision == "rejected" and db.set_status(proposal["id"], "question", "dismissed")
     if decision == "approved" and not allowed("agent", "changeBooking", approved_by=who):
         raise PermissionError("Change was not approved")
     if not db.set_status(proposal["id"], "pending", decision):
