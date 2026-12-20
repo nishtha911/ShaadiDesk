@@ -1,17 +1,19 @@
-<div align="center">
+# Shaadi Desk
 
-<img src="docs/images/banner.svg" alt="Shaadi Desk: know in seconds whether a late vendor breaks your wedding day" width="100%">
+\<div align="center">
 
-![AWS Lambda](https://img.shields.io/badge/AWS_Lambda-Python_3.11-ff9900)
-![DynamoDB](https://img.shields.io/badge/Amazon_DynamoDB-data-4053d6)
-![Amplify](https://img.shields.io/badge/AWS_Amplify-hosting-ff4f8b)
-![Cedar](https://img.shields.io/badge/Cedar-permissions-406758)
-![Strands](https://img.shields.io/badge/Strands_Agents-model_calls-39263a)
-![Gemini](https://img.shields.io/badge/Google_Gemini-text_%2B_voice-1a73e8)
+\<img src="docs/images/banner.svg" alt="Shaadi Desk: know in seconds whether a late vendor breaks your wedding day" width="100%">
 
-**[Live site](https://shaadi-desk.amplify.app)** · [How it works](#how-it-works) · [Run it on your computer](#run-it-on-your-computer) · [Architecture](#architecture)
 
-</div>
+
+
+
+\
+
+
+[**Live site**](https://shaadi-desk.amplify.app) · [How it works](#how-it-works) · [Run it on your computer](#run-it-on-your-computer) · [Architecture](#architecture)
+
+\</div>
 
 ---
 
@@ -21,31 +23,25 @@ Winter is wedding season in India. On the morning of a ceremony someone, usually
 
 For each one they have to work out **who sent it**, **what time it means**, **whether it delays the ceremony**, and **what to reply**. Shaadi Desk does that in one screen.
 
-<div align="center">
-<img src="docs/images/overview.jpg" alt="The coordinator's workspace for the Haldi ceremony" width="85%">
-</div>
+\<div align="center"> \<img src="docs/images/overview\.jpg" alt="The coordinator's workspace for the Haldi ceremony" width="85%"> \</div>
 
 ## How it works
 
-| Step | What happens |
-|---|---|
-| **1. Send** | Paste the message, or upload the voice note (Hindi, Hinglish, Marathi or English). |
-| **2. Read** | AI finds the booking and the new arrival time. If it is unsure, it asks instead of guessing. |
-| **3. Check** | Plain code, not AI, works out whether that time clashes with the ceremony. |
-| **4. Decide** | The coordinator approves or rejects. **The AI cannot change the schedule on its own.** |
-| **5. Reply** | One tap opens WhatsApp with the answer already written. |
+| Step          | What happens                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| **1. Send**   | Paste the message, or upload the voice note (Hindi, Hinglish, Marathi or English).           |
+| **2. Read**   | AI finds the booking and the new arrival time. If it is unsure, it asks instead of guessing. |
+| **3. Check**  | Plain code, not AI, works out whether that time clashes with the ceremony.                   |
+| **4. Decide** | The coordinator approves or rejects. **The AI cannot change the schedule on its own.**       |
+| **5. Reply**  | One tap opens WhatsApp with the answer already written.                                      |
 
 ### A voice note becomes a clash, a locked change and a reply
 
-<div align="center">
-<img src="docs/images/clash.jpg" alt="A voice note shows a 90 minute clash, the Cedar rule that blocks the AI, and a WhatsApp reply" width="85%">
-</div>
+\<div align="center"> \<img src="docs/images/clash.jpg" alt="A voice note shows a 90 minute clash, the Cedar rule that blocks the AI, and a WhatsApp reply" width="85%"> \</div>
 
 ### After approval, the loop is closed
 
-<div align="center">
-<img src="docs/images/approved.jpg" alt="The approved change, the confirmation message for the vendor and the activity log" width="85%">
-</div>
+\<div align="center"> \<img src="docs/images/approved.jpg" alt="The approved change, the confirmation message for the vendor and the activity log" width="85%"> \</div>
 
 ## The rule the AI cannot break
 
@@ -58,34 +54,34 @@ when { context has approvedBy };
 
 The same [policy file](backend/policies.cedar) decides what each person can see:
 
-| Private link | Can see | Can do |
-|---|---|---|
-| Coordinator | Everything, including budgets | Send messages, approve, reject |
-| Vendor | Only their own bookings, no budgets | Send a timing update or voice note |
-| Relative | All timings, no budgets | Read only |
+| Private link | Can see                             | Can do                             |
+| ------------ | ----------------------------------- | ---------------------------------- |
+| Coordinator  | Everything, including budgets       | Send messages, approve, reject     |
+| Vendor       | Only their own bookings, no budgets | Send a timing update or voice note |
+| Relative     | All timings, no budgets             | Read only                          |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  U[Browser<br/>AWS Amplify] -->|private token| G[Amazon<br/>API Gateway]
-  G --> L[AWS Lambda<br/>Python 3.11]
-  L <--> D[(Amazon<br/>DynamoDB)]
-  L --> C{Cedar<br/>permissions}
-  L --> S[Strands Agents]
-  S --> M[Google Gemini]
-  L -->|voice note to text| M
+    U[Browser<br/>AWS Amplify] -->|private token| G[Amazon<br/>API Gateway]
+    G --> L[AWS Lambda<br/>Python 3.11]
+    L <--> D[(Amazon<br/>DynamoDB)]
+    L --> C{Cedar<br/>permissions}
+    L --> S[Strands Agents]
+    S --> M[Google Gemini]
+    L -->|voice note to text| M
 ```
 
-| Part | Used for |
-|---|---|
-| AWS Amplify | Hosts the website and redeploys it from `main` |
-| Amazon API Gateway, AWS Lambda | The API |
-| Amazon DynamoDB | Bookings, proposed changes, activity log |
-| Cedar (AWS open source) | Who may see and do what |
-| Strands Agents (AWS open source) | Calls the model and gets a structured answer back |
-| AWS SAM | Infrastructure as code ([template.yaml](template.yaml)) |
-| Google Gemini | Reads messages and transcribes voice notes |
+| Part                             | Used for                                                |
+| -------------------------------- | ------------------------------------------------------- |
+| AWS Amplify                      | Hosts the website and redeploys it from `main`          |
+| Amazon API Gateway, AWS Lambda   | The API                                                 |
+| Amazon DynamoDB                  | Bookings, proposed changes, activity log                |
+| Cedar (AWS open source)          | Who may see and do what                                 |
+| Strands Agents (AWS open source) | Calls the model and gets a structured answer back       |
+| AWS SAM                          | Infrastructure as code ([template.yaml](template.yaml)) |
+| Google Gemini                    | Reads messages and transcribes voice notes              |
 
 We planned to use Amazon Bedrock, but it was not available on our free account, so Gemini reads the messages. The code still uses Bedrock when no Gemini key is set. We also replaced the planned Step Functions approval workflow with a stored `pending` status in DynamoDB and direct `approve`/`reject` calls gated by Cedar (`backend/approvals.py`).
 
@@ -117,7 +113,9 @@ You also need the AWS CLI and SAM CLI (signed in) and Docker running.
 
 ### Private links
 
-There are no accounts or passwords. `seed.py` makes a long random token for each person, stores it in DynamoDB and writes the eight links (coordinator, relative, and six vendors) to `links.txt`, which Git ignores. Anyone holding a link can act as that person, so none are published here. **Running `seed.py` again cancels the old links** and resets the sample data.
+There are no accounts or passwords. `seed.py` makes a long random token for each person, stores it in DynamoDB and writes the eight links (coordinator, relative, and six vendors) to `links.txt`, which Git ignores.
+
+Anyone holding a link can act as that person, so none should be published publicly. **Running `seed.py` again cancels the old links** and resets the sample data.
 
 ## Project layout
 
@@ -159,3 +157,23 @@ Shaadi Desk can be installed on Android or iPhone as a Progressive Web App, with
 - [`boto3`](https://github.com/boto/boto3) — Apache-2.0
 - [`pydantic`](https://github.com/pydantic/pydantic) — MIT
 
+---
+
+## Demo Access Links
+
+Explore Shaadi Desk using the following role-specific demo links.
+
+| Role             | Demo Access                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| **Coordinator**  | [Open Coordinator Dashboard](https://shaadi-desk.amplify.app/#token=WmhjoR6gD8HqZtg7eyssDg)  |
+| **Relative**     | [Open Relative Dashboard](https://shaadi-desk.amplify.app/#token=AC_Bbm9TWsWQpVWWFFezqQ)     |
+| **Florist**      | [Open Florist Dashboard](https://shaadi-desk.amplify.app/#token=g_g2fZCH_928jo0vrMXtYg)      |
+| **Caterer**      | [Open Caterer Dashboard](https://shaadi-desk.amplify.app/#token=fNENbWhWB-uGuEUeJ0j0sA)      |
+| **Photographer** | [Open Photographer Dashboard](https://shaadi-desk.amplify.app/#token=KDlY_davXaxh6EGEBS-T-w) |
+| **Mehendi**      | [Open Mehendi Dashboard](https://shaadi-desk.amplify.app/#token=JqAF53_jtpzlEopAeapL4A)      |
+| **DJ**           | [Open DJ Dashboard](https://shaadi-desk.amplify.app/#token=2FeEMx4xAKBlA1rSwgt5vw)           |
+| **Pandit**       | [Open Pandit Dashboard](https://shaadi-desk.amplify.app/#token=hq8o-NqAuPHkemVR18RsBA)       |
+
+**Security notice:** These are private role-specific links. Anyone possessing a link can access the corresponding account and perform actions permitted for that role. Do not share these links publicly or commit them to a public repository.
+
+For a fresh set of links, run `seed.py` again. This invalidates the previous links and resets the sample data.
