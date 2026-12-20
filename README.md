@@ -159,6 +159,3 @@ Shaadi Desk can be installed on Android or iPhone as a Progressive Web App, with
 - [`boto3`](https://github.com/boto/boto3) — Apache-2.0
 - [`pydantic`](https://github.com/pydantic/pydantic) — MIT
 
-## AI tools used
-
-Google Gemini inside the product. Claude Code, OpenAI Codex and Antigravity helped us write and design it.
