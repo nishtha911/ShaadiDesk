@@ -27,13 +27,13 @@ For each one they have to work out **who sent it**, **what time it means**, **wh
 
 ## How it works
 
-| | Step | What happens |
-|:-:|---|---|
-| 🎙️ | **Send** | Paste the message, or upload the voice note (Hindi, Hinglish, Marathi or English). |
-| 🧠 | **Read** | AI finds the booking and the new arrival time. If it is unsure, it asks instead of guessing. |
-| ⏱️ | **Check** | Plain code, not AI, works out whether that time clashes with the ceremony. |
-| ✅ | **Decide** | The coordinator approves or rejects. **The AI cannot change the schedule on its own.** |
-| 💬 | **Reply** | One tap opens WhatsApp with the answer already written. |
+| Step | What happens |
+|---|---|
+| **1. Send** | Paste the message, or upload the voice note (Hindi, Hinglish, Marathi or English). |
+| **2. Read** | AI finds the booking and the new arrival time. If it is unsure, it asks instead of guessing. |
+| **3. Check** | Plain code, not AI, works out whether that time clashes with the ceremony. |
+| **4. Decide** | The coordinator approves or rejects. **The AI cannot change the schedule on its own.** |
+| **5. Reply** | One tap opens WhatsApp with the answer already written. |
 
 ### A voice note becomes a clash, a locked change and a reply
 
@@ -60,9 +60,9 @@ The same [policy file](backend/policies.cedar) decides what each person can see:
 
 | Private link | Can see | Can do |
 |---|---|---|
-| 🧑‍💼 Coordinator | Everything, including budgets | Send messages, approve, reject |
-| 🌸 Vendor | Only their own bookings, no budgets | Send a timing update or voice note |
-| 👪 Relative | All timings, no budgets | Read only |
+| Coordinator | Everything, including budgets | Send messages, approve, reject |
+| Vendor | Only their own bookings, no budgets | Send a timing update or voice note |
+| Relative | All timings, no budgets | Read only |
 
 ## Architecture
 
