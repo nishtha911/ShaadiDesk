@@ -3,12 +3,16 @@
 GET /schedule is ready. The other routes also need reader.py (P3) and
 approvals.py (P4), so those are imported only when a route uses them.
 """
+import base64
 import json
+import logging
 import uuid
 
 import clash
 import db
-from permissions import allowed
+from permissions import agent_rule, allowed
+
+MAX_AUDIO_BYTES = 3_000_000  # Lambda accepts 6 MB per request, and base64 makes audio bigger
 
 
 def reply(code, body):
@@ -33,13 +37,42 @@ def schedule(role, vendor):
                        "events": [clean(e) for e in db.list_all("EVENT")]})
 
 
+def read_voice_note(encoded):
+    """Return (words, None), or (None, error reply)."""
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, TypeError):
+        return None, reply(400, {"error": "The voice note did not arrive properly"})
+    if not data or len(data) > MAX_AUDIO_BYTES:
+        return None, reply(400, {"error": "Voice note must be under 3 MB"})
+
+    import voice
+
+    kind = voice.audio_type(data)
+    if not kind:
+        return None, reply(400, {"error": "Send a voice note (ogg, opus, mp3, m4a or wav)"})
+    try:
+        words = voice.transcribe(data, kind)
+    except Exception:
+        logging.exception("Transcription failed")
+        return None, reply(502, {"error": "Could not hear that voice note. Try again or type the message."})
+    if not words:
+        return None, reply(400, {"error": "No speech found in that voice note"})
+    return words[:500], None
+
+
 def new_message(role, vendor, event):
     if not allowed(role, "submitMessage", vendor):
         return reply(403, {"error": "You cannot send messages"})
     try:
-        text = str(json.loads(event.get("body") or "{}").get("text", "")).strip()
+        body = json.loads(event.get("body") or "{}")
+        text, audio = str(body.get("text", "")).strip(), body.get("audio")
     except (ValueError, AttributeError):
         return reply(400, {"error": "Send the message as JSON"})
+    if audio:
+        text, problem = read_voice_note(audio)
+        if problem:
+            return problem
     if not text or len(text) > 500:
         return reply(400, {"error": "Message must be 1 to 500 characters"})
 
@@ -54,6 +87,7 @@ def new_message(role, vendor, event):
                                  for b in bookings])
 
     proposal = {"id": uuid.uuid4().hex[:8], "status": "question", "text": text,
+                "source": "voice" if audio else "text",
                 "bookingId": None, "oldArrival": None, "newArrival": None, "clashes": [],
                 "question": result["question"], "replyDraft": result["replyDraft"]}
     booking = next((b for b in bookings if b["id"] == result["bookingId"]), None)
@@ -62,6 +96,8 @@ def new_message(role, vendor, event):
         proposal.update(status="new", bookingId=booking["id"], oldArrival=booking["arrival"],
                         newArrival=result["newArrival"],
                         clashes=clash.find_clashes(booking, result["newArrival"], wedding_event))
+        # Ask Cedar whether the AI could make this change by itself. No approval yet, so it cannot.
+        proposal["guard"] = {"agentAllowed": allowed("agent", "changeBooking"), "rule": agent_rule()}
     db.put("PROPOSAL", proposal)
     if proposal["status"] == "new":
         approvals.start(proposal["id"])
